@@ -1,5 +1,5 @@
 // Cache-Nummer V bei jeder Änderung an einer vorgeladenen Datei hochzählen (und VERSION in index.html anpassen).
-const V='fit30-v11';
+const V='fit30-v12';
 // CORE muss vollständig ladbar sein, sonst bricht die Installation ab. EXTRA (Icons) darf fehlen, ohne den Offline-Betrieb zu verhindern.
 const CORE=['./','index.html','manifest.json'],EXTRA=['icon-180.png','icon-192.png','icon-512.png'];
 // cache:'reload' umgeht den HTTP-Cache (GitHub Pages sendet max-age=600), sonst landet beim Update eine alte Datei im neuen Cache.
