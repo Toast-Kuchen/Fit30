@@ -73,7 +73,7 @@ nav button.on::before{content:"";position:absolute;top:0;width:30px;height:3px;b
 </div>
 <script>
 'use strict';
-const VERSION='1.0.1';
+const VERSION='1.1.0';
 /* ---------- Trainingsdaten (strukturierter Datensatz) ---------- */
 const REST=[5,9,13,18,22,27],LV=['A','F','P'],LVN={A:'Anfänger',F:'Fortgeschritten',P:'Profi'};
 const MX={};for(let d=1;d<=30;d++)MX[d]={rest:REST.includes(d)};
@@ -98,8 +98,11 @@ function moveUp(s){const x=P()[s];if(x.w<CAP(s)){x.w+=5;return 1}if(x.s<2){x.s++
 function moveDown(s){const x=P()[s];if(x.w>30){x.w-=5;return 1}if(x.s>0){x.s--;x.w=CAP(s)-10;return 1}return 0}
 function applyProg(a){const ch=[];let m='hold';
  if(a.p===1)ch.push('Schmerz gemeldet: Stufe bleibt gleich. '+(a.pe!=null?(a.pe==11?'Seitstütz':EX[a.pe])+' bitte auslassen oder abklären lassen.':'Bitte abklären lassen.'));
- else if(a.r===2||a.t===2)m='down';else if(a.r===0&&a.t===0)m='up';
- if(m==='up'){GR[meta.ptr].forEach(s=>{if(moveUp(s))ch.push(dsc(s))});if(!ch.length)ch.push('Höchste Stufe dieser Gruppe erreicht');meta.ptr=(meta.ptr+1)%3;meta.stage++}
+ else if(a.r===2||a.t===2)m='down';else if(a.r===0&&a.t===0)m='up';else if(a.r===1&&a.t===0&&(meta.rc||0)>=1)m='up';
+ // Richtig + Sauber steigert jede zweite solche Einheit; jede andere Rückmeldung setzt den Zähler zurück
+ meta.rc=(a.p!==1&&a.r===1&&a.t===0&&m==='hold')?(meta.rc||0)+1:0;
+ if(m==='up'){let moved=false;for(let i=0;i<3&&!moved;i++){const g=(meta.ptr+i)%3;GR[g].forEach(s=>{if(moveUp(s)){ch.push(dsc(s));moved=true}});if(moved){meta.ptr=(g+1)%3;meta.stage++}}
+  if(!moved)ch.push('Höchste Stufe erreicht: alle Übungen sind am Maximum')}
  if(m==='down'&&meta.stage>0){meta.ptr=(meta.ptr+2)%3;GR[meta.ptr].forEach(s=>{if(moveDown(s))ch.push(dsc(s))});meta.stage--}
  return ch}
 /* ---------- Animationen: zwei Posen je Übung, lokal per SVG ---------- */
@@ -135,13 +138,23 @@ function aniLoop(ts){const per=ANI[aniEx][2]*((aniLv==='P'&&(aniEx==0||aniEx==8)
  pose(aniEx,aniPlay?(1-Math.cos(ts/1000/per*2*Math.PI))/2:0);aniRAF=requestAnimationFrame(aniLoop)}
 /* ---------- IndexedDB ---------- */
 const db=new Promise((res,rej)=>{const r=indexedDB.open('fit30',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('hist',{keyPath:'id',autoIncrement:true})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-const tx=async(s,m,f)=>{const d=await db;return new Promise((res,rej)=>{const t=d.transaction(s,m);const q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
+const tx=async(s,m,f)=>{const d=await db;return new Promise((res,rej)=>{const t=d.transaction(s,m);const q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('Speichern abgebrochen'))})};
 const kvGet=k=>tx('kv','readonly',s=>s.get(k)),kvSet=(k,v)=>tx('kv','readwrite',s=>s.put(v,k)),kvDel=k=>tx('kv','readwrite',s=>s.delete(k));
 const hAll=()=>tx('hist','readonly',s=>s.getAll()),hAdd=o=>tx('hist','readwrite',s=>s.add(o));
 /* ---------- App-Zustand ---------- */
 let skips=[],hist=[],snd=true,theme='auto',tab='home',S=null;
 const doneDays=()=>new Set(hist.filter(h=>h.status==='done').map(h=>h.day));
 const curDay=()=>{const D=doneDays();for(let d=1;d<=30;d++)if(!MX[d].rest&&!D.has(d)&&!skips.includes(d))return d;return 31};
+/* Ein Training pro Kalendertag; Ruhetage dazwischen sind echte Tage (kein festes Startdatum, verpasste Tage verschieben nichts) */
+const dayKey=t=>{const x=new Date(t);return Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/864e5};
+const fmtD=t=>t.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+function plan(now=new Date()){const d=curDay(),done=hist.filter(x=>x.status==='done'),last=done[done.length-1];
+ if(d>30)return{d,ready:false,over:true};
+ if(!last)return{d,ready:true};
+ let rest=0;for(let r=last.day+1;r<d;r++)if(MX[r]&&MX[r].rest)rest++;
+ const off=dayKey(now)-dayKey(last.date),need=1+rest;
+ if(off<0||off>=need)return{d,ready:true,last};
+ return{d,ready:false,last,off,rest,next:new Date(now.getFullYear(),now.getMonth(),now.getDate()+(need-off)),restNo:off>=1?last.day+off:0}}
 const $=id=>document.getElementById(id);
 function applyTheme(){if(theme==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme}
 /* ---------- Audio (Web Audio, lokal erzeugt) ---------- */
@@ -168,13 +181,14 @@ function cue(k){const[t,b]=CUE[k];b.forEach(x=>beep(...x));if(t){const f=$('flas
 /* ---------- Trainingsmotor ---------- */
 let timer=0,wl=null,lastSec=-1;
 async function wake(){try{if('wakeLock'in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>wl=null}}catch(e){}}
-async function startWorkout(d){await Promise.race([unlock(),new Promise(r=>setTimeout(r,500))]);S={v:2,fb:{},day:d,lv:level,segs:buildSegs(d,level),si:0,remain:0,endAt:0,run:true,log:[],t0:Date.now(),paused:0};beginSeg(true);openTr()}
+async function startWorkout(d){if(!plan().ready)return;if(S&&!confirm('Es gibt ein unterbrochenes Training. Neu beginnen und das alte verwerfen?'))return;await Promise.race([unlock(),new Promise(r=>setTimeout(r,500))]);S={v:2,fb:{},day:d,lv:level,segs:buildSegs(d,level),si:0,remain:0,endAt:0,run:true,log:[],t0:Date.now(),paused:0,act:0};beginSeg(true);openTr()}
 function openTr(){$('tr').classList.remove('hide');wake();cancelAnimationFrame(aniRAF);aniRAF=requestAnimationFrame(aniLoop);clearInterval(timer);timer=setInterval(tick,200);draw()}
 function beginSeg(first){const g=S.segs[S.si];S.remain=g.d*1000;S.endAt=Date.now()+S.remain;S.run=true;lastSec=-1;
  if(g.t==='w'&&g.e===0&&first)cue('ws');else cue(g.t==='w'?'re':'rs');persist();draw()}
 function tick(){if(!S||S.wait)return;if(S.run){S.remain=S.endAt-Date.now();const s=Math.ceil(S.remain/1000);if(s<=3&&s>0&&s!==lastSec){lastSec=s;cue('tick')}if(S.remain<=0)advance(true)}draw()}
-function advance(done){const g=S.segs[S.si];if(g.t==='w')S.log.push({ex:EX[g.e],variant:varOf(S.lv,g.e),work:g.d,rest:PAUSE[Math.min(g.e,11)],done});
- if(g.t==='w')cue('we');S.si++;if(S.si>=S.segs.length)return finish('done');beginSeg()}
+function addAct(){const g=S.segs[S.si];if(g)S.act=(S.act||0)+Math.max(0,Math.min(g.d,g.d-S.remain/1000))}
+function advance(done){const g=S.segs[S.si];addAct();if(g.t==='w')S.log.push({ex:EX[g.e],variant:varOf(S.lv,g.e),work:g.d,rest:PAUSE[Math.min(g.e,11)],done});
+ if(g.t==='w')cue('we');S.si++;if(S.si>=S.segs.length)return finish('end');beginSeg()}
 function draw(){if(!S)return;const g=S.segs[S.si],isW=g.t==='w',r=Math.max(0,S.remain)/1000;
  $('tr').classList.toggle('rest',!isW);aniEx=isW?g.e:Math.min(g.e+1,12);aniLv=S.lv;aniPlay=isW&&S.run;
  const wi=S.segs.slice(0,S.si+1).filter(x=>x.t==='w').length;
@@ -189,10 +203,12 @@ function draw(){if(!S)return;const g=S.segs[S.si],isW=g.t==='w',r=Math.max(0,S.r
 function persist(){if(S)kvSet('session',JSON.parse(JSON.stringify(S)))}
 function pauseW(){if(S&&S.run){S.remain=Math.max(0,S.endAt-Date.now());S.run=false;persist();draw()}}
 function resumeW(){unlock();if(S&&!S.run){S.endAt=Date.now()+S.remain;S.run=true;wake();persist();draw()}}
-async function finish(status){clearInterval(timer);cancelAnimationFrame(aniRAF);const e=S;S=null;
- const hid=await hAdd({changes:[],date:new Date().toISOString(),day:e.day,level:e.lv,status,segments:e.log,planned:buildSegs(e.day,e.lv).length,total:Math.round((Date.now()-e.t0)/1000),plannedTotal:dur(e.day,e.lv)});
+async function finish(how){clearInterval(timer);cancelAnimationFrame(aniRAF);const e=S;S=null;
+ const nW=e.segs.filter(x=>x.t==='w').length,nD=e.log.filter(x=>x.done).length,ok=nD*2>nW,status=ok?'done':'partial';
+ const hid=await hAdd({changes:[],date:new Date().toISOString(),day:e.day,level:e.lv,status,segments:e.log,planned:buildSegs(e.day,e.lv).length,total:Math.round(e.act||0),plannedTotal:dur(e.day,e.lv)});
  await kvDel('session');hist=await hAll();setTimeout(()=>{if(HA_)HA_.pause()},2500);if(wl){wl.release();wl=null}
- $('bP').classList.remove('hide');if(status==='done')cue('fin');$('tr').classList.add('hide');render();if(status==='done')askFb(hid)}
+ $('bP').classList.remove('hide');if(ok&&how==='end')cue('fin');$('tr').classList.add('hide');render();if(ok)askFb(hid);else partialInfo(nD,nW)}
+window.partialInfo=(n,t)=>{$('sh').innerHTML=`<h1 style="font-size:26px">Einheit unvollständig</h1><p>${n} von ${t} Übungen gemacht. Ein Tag zählt, sobald mehr als die Hälfte gemacht ist (mindestens ${Math.floor(t/2)+1}).</p><p class="mut">Der Tag bleibt offen. Die Einheit steht im Verlauf.</p><br><button onclick="closeSh();render()">Schließen</button>`;$('sheet').classList.remove('hide')};
 const FQ=[['Wie war die Einheit insgesamt?',['Zu leicht','Richtig','Zu schwer']],['Technik?',['Sauber','Gegen Ende nachgelassen','Unsauber']],['Schmerzen oder Beschwerden?',['Nein','Ja']]];
 let FBS=null;
 window.askFb=id=>{FBS={id,a:[]};fbStep()};
@@ -207,8 +223,9 @@ async function fbDone(){const a=FBS.a,pe=FBS.pe==null?null:FBS.pe,ch=applyProg({
 window.stg=async d=>{applyProg({r:d>0?0:2,t:d>0?0:2,p:0});await kvSet('prog',prog);await kvSet('meta',meta);render()};
 $('bP').onclick=()=>{if(S.wait)return;S.run?pauseW():resumeW()};
 $('bR').onclick=()=>{if(S&&!S.wait){const g=S.segs[S.si];S.remain=g.d*1000;S.endAt=Date.now()+S.remain;lastSec=-1;persist();draw()}};
-$('bS').onclick=()=>{if(S&&!S.wait){const g=S.segs[S.si];if(g.t==='w'){S.log.push({ex:EX[g.e],variant:varOf(S.lv,g.e),work:0,rest:0,done:false});}S.si++;if(S.si>=S.segs.length)finish('done');else beginSeg()}};
-$('bA').onclick=()=>{if(S&&confirm('Training wirklich abbrechen?'))finish('aborted')};
+$('bS').onclick=()=>{if(S&&!S.wait){const g=S.segs[S.si];addAct();if(g.t==='w'){S.log.push({ex:EX[g.e],variant:varOf(S.lv,g.e),work:0,rest:0,done:false});}S.si++;if(S.si>=S.segs.length)finish('end');else beginSeg()}};
+$('bA').onclick=()=>{if(!S)return;const n=S.log.filter(x=>x.done).length,t=S.segs.filter(x=>x.t==='w').length;
+ if(confirm(`Training beenden? ${n} von ${t} Übungen gemacht. Der Tag zählt ${n*2>t?'als erledigt':'noch nicht (mehr als die Hälfte nötig)'}.`)){if(S.run)S.remain=Math.max(0,S.endAt-Date.now());addAct();finish('abort')}};
 document.addEventListener('visibilitychange',()=>{if(S){if(document.hidden)pauseW();else if(S.run)wake()}if(!document.hidden&&AC&&AC.state!=='running')AC.resume().catch(()=>{})});
 addEventListener('pagehide',pauseW);
 /* ---------- Ansichten ---------- */
@@ -225,15 +242,15 @@ function vHome(){const d=curDay(),D=doneDays(),n=D.size,tr=24-n-skips.filter(x=>
  if(d>30)return h+'<h1>Geschafft.</h1><p class="mut">Alle Trainingstage des Programms sind abgeschlossen oder übersprungen.</p>';
  const lr=hist.filter(z=>z.status==='done'&&z.fb&&z.fb.r!==undefined).slice(-2),warn=lr.length==2&&lr[0].fb.r==2&&lr[1].fb.r==2?'<div class="card"><b>Hohe Belastung</b><br><span class="mut">Die letzten zwei Einheiten waren zu schwer. Erwäge eine leichtere Einheit: Senke die Stufe unter Mehr mit −.</span></div>':'';
  const C=2*Math.PI*46,strip=Array.from({length:7},(_,i)=>d+i).filter(x=>x<=30).map(x=>`<div class="pill ${x===d?'cur':''} ${MX[x].rest?'rest':''}"><small>${MX[x].rest?'Ruhe':'Tag'}</small><b>${x}</b></div>`).join('');
- return h+`<h1>Tag ${d} von 30</h1><div class="mut">${D.has(d)?'Absolviert':'Heute geplant'} · Stufe ${meta.stage}</div>
+ const pl=plan();return h+`${pl.ready?`<h1>Tag ${d} von 30</h1><div class="mut">Heute geplant · Stufe ${meta.stage}</div>`:pl.restNo?`<h1>Ruhetag</h1><div class="mut">Tag ${pl.restNo} von 30 · Stufe ${meta.stage}</div>`:`<h1>Heute erledigt</h1><div class="mut">Tag ${pl.last.day} von 30 · Stufe ${meta.stage}</div>`}
  <div class="card hero"><div class="ringw" style="flex:none"><svg viewBox="0 0 110 110" width="116" height="116"><circle cx="55" cy="55" r="46" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="55" cy="55" r="46" fill="none" stroke="var(--ac)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-n/24)}" transform="rotate(-90 55 55)"/></svg><div style="position:absolute;text-align:center;line-height:1.1"><b style="font-size:28px">${n}</b><br><small class="mut">von 24</small></div></div>
  <div style="flex:1"><b>Noch ${tr} Trainingstage</b><div class="mut" style="margin-top:6px">${nr?'Nächste Ruhe: Tag '+nr:'Keine Ruhetage mehr'}</div></div></div>
  <div class="strip">${strip}</div>${warn}
  <div class="mut" style="text-align:center;margin:14px 0">${fmt(dur())} Min · 13 Übungen · 1 Runde<br><small>Aufwärmen und Abkühlen bitte außerhalb der App.</small></div>
- <button class="p" onclick="startWorkout(${d})">Training starten</button>`}
+ ${pl.ready?`<button class="p" onclick="startWorkout(${d})">Training starten</button>`:`<div class="card"><b>${pl.restNo?'Heute ist Ruhetag':'Heute bereits trainiert'}</b><br><span class="mut">Nächstes Training: Tag ${d} am ${fmtD(pl.next)}.${pl.restNo?'':pl.rest===1?' Morgen ist Ruhetag.':pl.rest>1?' Danach '+pl.rest+' Ruhetage.':''}</span></div>`}`}
 const lvSeg=()=>`<h2>Fitnesslevel</h2><div class="seg">${LV.map(l=>`<button class="${level===l?'on':''}" onclick="setLv('${l}')">${LVN[l]}</button>`).join('')}</div><p class="mut" style="font-size:14px">Du kannst das Level jederzeit wechseln. Gespeicherte Ergebnisse bleiben erhalten.</p>`;
 window.resumeUI=()=>{unlock();openTr()};
-function vCal(){const D=doneDays(),c=curDay();
+function vCal(){const D=doneDays(),c=plan().restNo||curDay();
  return `<h1>Kalender</h1><p class="mut">6 Ruhetage: 5, 9, 13, 18, 22, 27</p><div class="cal">`+Array.from({length:30},(_,i)=>{const d=i+1,r=MX[d].rest;
  const cl=r?'rest':D.has(d)?'done':skips.includes(d)?'skip':'';
  return `<button class="day ${cl} ${d===c?'cur':''}" onclick="dayInfo(${d})">${d}<small>${r?'Ruhe':D.has(d)?'fertig':skips.includes(d)?'übersprungen':'Training'}</small></button>`}).join('')+`</div>`}
@@ -241,8 +258,8 @@ window.dayInfo=d=>{const x=MX[d];let h=`<h1 style="font-size:28px">Tag ${d}</h1>
  if(x.rest)h+='<p>Ruhetag. Vollständig trainingsfrei – Erholung gehört zum Programm.</p>';
  else{h+='<table><tr><th>Übung</th><th>Belastung</th><th>Pause</th></tr>'+Array.from({length:13},(_,e)=>`<tr><td>${e+1}. ${EX[e]}<br><span class="mut" style="font-size:12px">${varOf(level,e)}</span></td><td>${wOf(e)} s</td><td>${e<12?PAUSE[e]+' s':'–'}</td></tr>`).join('')+`</table><p class="mut">Gesamt ${fmt(durNow())} · Status: ${doneDays().has(d)?'absolviert':skips.includes(d)?'übersprungen':'geplant'}</p>`;
   }
- const can=!x.rest&&d===curDay()&&!doneDays().has(d);
- h+=`<div style="position:sticky;bottom:0;background:var(--bg);padding-top:12px;display:grid;gap:10px">${can?`<button class="p" onclick="closeSh();startWorkout(${d})">Training starten</button>`:`<div class="mut" style="text-align:center;font-size:14px">${x.rest?'':doneDays().has(d)?'Bereits absolviert.':'Nur zur Ansicht. Als Nächstes steht Tag '+curDay()+' an.'}</div>`}<button style="width:100%" onclick="closeSh()">Schließen</button></div>`;$('sh').innerHTML=h;$('sheet').classList.remove('hide')};
+ const can=!x.rest&&d===curDay()&&!doneDays().has(d)&&plan().ready;
+ h+=`<div style="position:sticky;bottom:0;background:var(--bg);padding-top:12px;display:grid;gap:10px">${can?`<button class="p" onclick="closeSh();startWorkout(${d})">Training starten</button>`:`<div class="mut" style="text-align:center;font-size:14px">${x.rest?'':doneDays().has(d)?'Bereits absolviert.':(d===curDay()?'Heute nicht möglich. Nächstes Training am '+fmtD(plan().next)+'.':'Nur zur Ansicht. Als Nächstes steht Tag '+curDay()+' an.')}</div>`}<button style="width:100%" onclick="closeSh()">Schließen</button></div>`;$('sh').innerHTML=h;$('sheet').classList.remove('hide')};
 window.closeSh=()=>$('sheet').classList.add('hide');
 window.toggleSkip=async d=>{skips=skips.includes(d)?skips.filter(x=>x!==d):[...skips,d];await kvSet('skips',skips);closeSh();render()};
 function vHis(){const H=hist.slice().reverse(),dn=hist.filter(x=>x.status==='done'),RT=['Zu leicht','Richtig','Zu schwer'];
@@ -251,7 +268,7 @@ function vHis(){const H=hist.slice().reverse(),dn=hist.filter(x=>x.status==='don
  if(sp.length>1){const m=Math.max(1,...sp.map(x=>x.stage));line=`<h2>Belastungsstufe</h2><div class="card"><svg viewBox="0 0 300 60" style="width:100%"><polyline fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${sp.map((x,i)=>(i*300/(sp.length-1)).toFixed(1)+','+(55-x.stage/m*50).toFixed(1)).join(' ')}"/></svg></div>`}
  const rw=(n,s)=>`<tr><td>${n}</td><td>${s.segments.reduce((a,x)=>a+(x.work||0),0)} s</td><td>${fmt(s.total)}</td></tr>`;
  const cmp=dn.length>1?`<h2>Erste und letzte Einheit</h2><div class="card"><table><tr><th></th><th>Belastung</th><th>Dauer</th></tr>${rw('Erste',dn[0])}${rw('Letzte',dn[dn.length-1])}</table></div>`:'';
- const list=H.map(x=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><div><b>Tag ${x.day}</b> · ${new Date(x.date).toLocaleDateString('de-DE')}<br><span class="mut" style="font-size:14px">${x.segments.filter(s=>s.done).length}/13 Übungen${x.status==='done'?'':' · abgebrochen'}</span></div><div style="text-align:right"><b>${x.status==='done'?fmt(x.total):'–'}</b><br><span style="font-size:13px;color:${has(x)?col(x.fb.r):'var(--mut)'}">${has(x)?RT[x.fb.r]:''}</span></div></div>`).join('')||'<p class="mut">Noch keine Einheiten.</p>';
+ const list=H.map(x=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><div><b>Tag ${x.day}</b> · ${new Date(x.date).toLocaleDateString('de-DE')}<br><span class="mut" style="font-size:14px">${x.segments.filter(s=>s.done).length}/13 Übungen${x.status==='done'?'':x.status==='partial'?' · unvollständig':' · abgebrochen'}</span></div><div style="text-align:right"><b>${x.status==='aborted'?'–':fmt(x.total)}</b><br><span style="font-size:13px;color:${has(x)?col(x.fb.r):'var(--mut)'}">${has(x)?RT[x.fb.r]:''}</span></div></div>`).join('')||'<p class="mut">Noch keine Einheiten.</p>';
  const k=(v,t)=>`<div class="card" style="margin:0"><b style="font-size:26px">${v}</b><br><span class="mut">${t}</span></div>`;
  return `<h1>Verlauf</h1><div class="stats">${k(dn.length,'Einheiten')}${k(mins,'Minuten')}${k(meta.stage,'Stufe')}</div>${line}${cmp}<h2>Einheiten</h2>${list}`}
 function vSet(){const sw=(on,f)=>`<button class="sw ${on?'on':''}" onclick="${f}"><i></i></button>`;
