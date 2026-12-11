@@ -5,7 +5,8 @@
 //           FIT30_TEST_ONLY   Komma-Liste von Test-IDs, z. B. "S02,B03" (nur diese Tests laufen)
 //
 // Teil 1 (ohne Browser, S…): Syntax, Manifest, Icons, Service-Worker-Dateiliste, Dateiumfang, Versionsnummer.
-// Teil 2 (echter Chrome, B…): Start, Service Worker, Offline-Betrieb, Verhaltensregeln (50-%-Regel, aktive Dauer, Progression, Ruhetage).
+// Teil 2 (echter Chrome, B…): Start, Service Worker, Offline-Betrieb, Verhaltensregeln (50-%-Regel, aktive Dauer, Progression, Ruhetage),
+//   Datenmodell (Verweise, Plan), Migration der Datenbank von Version 1 auf 2 (Fixture tests/fixtures/v1-daten.json, vom alten Code 1.1.0 erzeugt).
 // Der Test-Webserver ahmt GitHub Pages nach: App unter /Fit30/, Groß-/Kleinschreibung der Dateinamen wird beachtet
 // (auch auf Mac/Windows), alle Antworten mit "Cache-Control: max-age=600".
 import http from 'node:http';
@@ -305,11 +306,11 @@ if (browser) {
     const a = await freshApp();
     try {
       const r = await a.page.evaluate(() => {
-        const run = (lv, n, x) => { level = lv; prog = defProg(lv); meta = { ptr: 0, stage: 0 }; const o = []; for (let i = 0; i < n; i++) { applyProg(x); o.push(meta.stage); } return o; };
+        const run = (lv, n, x) => { st = newState(PR, lv); const o = []; for (let i = 0; i < n; i++) { applyProg(x); o.push(st.stage); } return o; };
         const rs = run('F', 24, { r: 1, t: 0, p: 0 });
         const leicht = run('F', 6, { r: 0, t: 0, p: 0 });
-        level = 'F'; prog = defProg('F'); meta = { ptr: 0, stage: 0 };
-        const mix = [{ r: 1, t: 0, p: 0 }, { r: 1, t: 1, p: 0 }, { r: 1, t: 0, p: 0 }, { r: 1, t: 0, p: 0 }, { r: 2, t: 0, p: 0 }].map((x) => { applyProg(x); return meta.stage; });
+        st = newState(PR, 'F');
+        const mix = [{ r: 1, t: 0, p: 0 }, { r: 1, t: 1, p: 0 }, { r: 1, t: 0, p: 0 }, { r: 1, t: 0, p: 0 }, { r: 2, t: 0, p: 0 }].map((x) => { applyProg(x); return st.stage; });
         return { rs, leicht, mix };
       });
       assert(r.rs[0] === 0 && r.rs[1] === 1 && r.rs[2] === 1 && r.rs[3] === 2 && r.rs[23] === 12, 'Richtig+Sauber: ' + r.rs.join(','));
@@ -325,22 +326,22 @@ if (browser) {
       const r = await a.page.evaluate(() => {
         const out = {};
         for (const lv of ['A', 'F', 'P']) {
-          level = lv; prog = defProg(lv); meta = { ptr: 0, stage: 0 };
+          st = newState(PR, lv);
           let bad = 0, last = '', maxedAt = null;
           for (let i = 1; i <= 60; i++) {
-            const before = JSON.stringify(prog), s0 = meta.stage, ch = applyProg({ r: 0, t: 0, p: 0 });
-            const changed = JSON.stringify(prog) !== before;
-            if (changed !== (meta.stage > s0)) bad++;
+            const before = JSON.stringify(st.ex), s0 = st.stage, ch = applyProg({ r: 0, t: 0, p: 0 });
+            const changed = JSON.stringify(st.ex) !== before;
+            if (changed !== (st.stage > s0)) bad++;
             if (!changed && maxedAt === null) maxedAt = i;
             last = ch[0];
           }
-          out[lv] = { bad, stage: meta.stage, maxedAt, last };
+          out[lv] = { bad, stage: st.stage, maxedAt, last };
         }
         // Abstieg macht den letzten Aufstieg rückgängig (Zeiger stimmt nach dem Überspringen)
-        level = 'P'; prog = defProg('P'); meta = { ptr: 0, stage: 0 };
+        st = newState(PR, 'P');
         for (let i = 0; i < 40; i++) applyProg({ r: 0, t: 0, p: 0 });
-        const s = meta.stage, before = JSON.stringify(prog); applyProg({ r: 2, t: 0, p: 0 });
-        out.down = { stageBefore: s, stageAfter: meta.stage, changed: JSON.stringify(prog) !== before };
+        const s = st.stage, before = JSON.stringify(st.ex); applyProg({ r: 2, t: 0, p: 0 });
+        out.down = { stageBefore: s, stageAfter: st.stage, changed: JSON.stringify(st.ex) !== before };
         return out;
       });
       for (const lv of ['A', 'F', 'P']) assert(r[lv].bad === 0, `Level ${lv}: ${r[lv].bad} Aufstiege ohne Wirkung zählten als Stufe`);
@@ -430,6 +431,247 @@ if (browser) {
       });
       assert(r !== 'HÄNGT', 'tx() meldet den Abbruch nicht');
       return r;
+    } finally { await a.ctx.close(); }
+  });
+  // ---------------- Datenmodell und Migration (Version 1.2.0)
+  const FIX = JSON.parse(read('tests/fixtures/v1-daten.json'));
+  // Tabellen des Altstands (Version 1), unabhängig vom Code der App aufgeschrieben
+  const V1_IDS = ['jumping-jacks', 'squats', 'push-ups', 'reverse-crunches', 'glute-bridge', 'reverse-lunges', 'superman-rows', 'plank', 'high-knees', 'hip-hinge', 'push-up-rotation', 'side-plank'];
+  const V1_NAMES = { 'Jumping Jacks': 'jumping-jacks', Squats: 'squats', 'Push-ups': 'push-ups', 'Reverse Crunches': 'reverse-crunches', 'Glute Bridge': 'glute-bridge', 'Reverse Lunges': 'reverse-lunges', 'Superman-Rudern (Zug)': 'superman-rows', Plank: 'plank', 'High Knees': 'high-knees', 'Hip Hinge': 'hip-hinge', 'Push-up Rotation': 'push-up-rotation', 'Side Plank links': 'side-plank', 'Side Plank rechts': 'side-plank' };
+  const canon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v)) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
+  const dump = (page) => page.evaluate(() => new Promise((res, rej) => {
+    const r = indexedDB.open('fit30');
+    r.onsuccess = () => {
+      const d = r.result, out = { version: d.version, kv: {}, hist: [] }, t = d.transaction(['kv', 'hist'], 'readonly');
+      const c = t.objectStore('kv').openCursor(); c.onsuccess = () => { const x = c.result; if (x) { out.kv[x.key] = x.value; x.continue(); } };
+      t.objectStore('hist').getAll().onsuccess = (e) => { out.hist = e.target.result; };
+      t.oncomplete = () => { d.close(); res(out); }; t.onerror = () => rej(t.error);
+    };
+    r.onerror = () => rej(r.error);
+  }));
+  const seedV1 = (page, fx) => page.evaluate((fx) => new Promise((res, rej) => {
+    const r = indexedDB.open('fit30', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('hist', { keyPath: 'id', autoIncrement: true }); };
+    r.onsuccess = () => {
+      const d = r.result, t = d.transaction(['kv', 'hist'], 'readwrite');
+      for (const [k, v] of Object.entries(fx.kv)) t.objectStore('kv').put(v, k);
+      for (const h of fx.hist) t.objectStore('hist').put(h);
+      t.oncomplete = () => { d.close(); res(); }; t.onerror = () => rej(t.error);
+    };
+    r.onerror = () => rej(r.error);
+  }), fx);
+  const waitApp = (page) => page.waitForFunction(() => document.getElementById('m') && document.getElementById('m').children.length > 0, { timeout: 8000 });
+  // Seite mit Altbestand (Datenbank Version 1) vorbereiten, App noch nicht geladen
+  async function legacyApp(fx = FIX, hook) {
+    const ctx = await browser.createBrowserContext();
+    const page = await ctx.newPage();
+    const problems = [];
+    page.on('pageerror', (e) => problems.push('Skriptfehler: ' + e.message));
+    page.on('dialog', (d) => d.accept());
+    await page.emulateTimezone('Europe/Berlin');
+    await page.goto(URL_BASE + 'manifest.json', { waitUntil: 'load' }); // gleiche Herkunft, ohne die App zu starten
+    await seedV1(page, fx);
+    if (hook) await page.evaluateOnNewDocument(hook);
+    return { ctx, page, problems, open: async () => { await page.goto(URL_BASE + 'index.html', { waitUntil: 'load' }); await waitApp(page); } };
+  }
+
+  await test('B15', 'Migration: Altbestand (Version 1) wird vollständig auf Version 2 übernommen', async () => {
+    const a = await legacyApp();
+    try {
+      await a.open();
+      const d = await dump(a.page);
+      assert(d.version === 2, 'Datenbank-Version ' + d.version);
+      assert(['progress', 'session', 'snd', 'theme', 'legacy1'].every((k) => k in d.kv) && !['level', 'skips', 'prog', 'meta'].some((k) => k in d.kv), 'kv-Schlüssel: ' + Object.keys(d.kv).join(','));
+      assert(d.kv.snd === false && d.kv.theme === 'dark', 'Ton/Design nicht übernommen');
+      // Fortschritt
+      const p = d.kv.progress.fit30, m = FIX.kv.meta;
+      assert(p.level === 'F' && p.stage === m.stage && p.ptr === m.ptr && p.rc === (m.rc || 0), 'Stufe/Zeiger/Zähler: ' + JSON.stringify(p));
+      const exp = {}; V1_IDS.forEach((id, i) => { exp[id] = { s: FIX.kv.prog[i].s, w: FIX.kv.prog[i].w, pain: !!FIX.kv.prog[i].pain }; });
+      assert(canon(p.ex) === canon(exp), 'Dauer/Variante je Übung weichen ab:\n' + canon(p.ex) + '\n' + canon(exp));
+      // Verlauf: alte Felder unverändert, neue Felder ergänzt
+      assert(d.hist.length === FIX.hist.length, 'Verlauf: ' + d.hist.length + ' statt ' + FIX.hist.length);
+      FIX.hist.forEach((o, i) => {
+        const want = { ...o, programId: 'fit30', sessionId: 'fit30-ganzkoerper', count: 13, segments: o.segments.map((s) => ({ ...s, exerciseId: V1_NAMES[s.ex] || null })) };
+        if (o.fb) want.fb = { ...o.fb, pe: o.fb.pe == null ? null : V1_IDS[o.fb.pe] };
+        assert(canon(d.hist[i]) === canon(want), `Verlaufseintrag ${o.id} (${o.status}) weicht ab:\n${canon(d.hist[i])}\n${canon(want)}`);
+      });
+      assert(d.hist.find((h) => h.fb && h.fb.pe).fb.pe === 'reverse-crunches', 'Schmerz-Übung (alte Nummer 3) nicht auf reverse-crunches abgebildet');
+      // unterbrochene Einheit
+      const s = d.kv.session, o = FIX.kv.session;
+      assert(s.v === 3 && s.si === o.si && s.remain === o.remain && s.act === o.act && s.day === o.day && s.segs.length === 25 && s.log.length === o.log.length, 'Einheit: ' + JSON.stringify({ v: s.v, si: s.si, n: s.segs.length }));
+      assert(s.segs.every((g, i) => g.t === o.segs[i].t && g.d === o.segs[i].d && g.k === o.segs[i].e), 'Abschnitte (Art/Dauer/Nummer) weichen ab');
+      assert(s.segs.filter((g) => g.t === 'w').every((g) => g.ex === V1_IDS[Math.min(g.k, 11)] && g.sd === (g.k === 11 ? 0 : g.k === 12 ? 1 : -1)), 'Übungs-IDs/Seiten der Abschnitte');
+      assert(s.log.every((l, i) => l.ex === o.log[i].ex && l.exerciseId === V1_NAMES[l.ex]), 'Protokoll der Einheit');
+      // Sicherheitskopie
+      const L = d.kv.legacy1;
+      assert(canon(L.prog) === canon(FIX.kv.prog) && canon(L.meta) === canon(FIX.kv.meta) && canon(L.session) === canon(FIX.kv.session), 'legacy1 enthält nicht die Alt-Werte');
+      return `${d.hist.length} Einträge, Stufe ${p.stage}, Einheit bei Abschnitt ${s.si + 1}`;
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B16', 'Migration: App zeigt den Altbestand richtig an; unterbrochene Einheit lässt sich fortsetzen; zweiter Start ändert nichts', async () => {
+    const a = await legacyApp();
+    try {
+      await a.open();
+      const home = await a.page.evaluate(() => ({ h1: document.querySelector('#m h1').textContent, txt: document.getElementById('m').innerText }));
+      assert(/Tag 7 von 30/.test(home.h1) && /Unterbrochenes Training/.test(home.txt) && /noch 0:11/.test(home.txt), 'Startseite: ' + home.txt.replace(/\n+/g, ' | '));
+      const set = await a.page.evaluate(() => { go('set'); return document.getElementById('m').innerText; });
+      assert(/Belastungsstufe 1/.test(set) && /Version 1\.\d+\.\d+/.test(set), 'Mehr: ' + set.replace(/\n+/g, ' | '));
+      const his = await a.page.evaluate(() => { go('his'); return document.getElementById('m').innerText; });
+      assert(/unvollständig/.test(his) && /abgebrochen/.test(his), 'Verlauf zeigt unvollständig/abgebrochen nicht: ' + his.replace(/\n+/g, ' | '));
+      const before = canon(await dump(a.page));
+      await a.page.reload({ waitUntil: 'load' }); await waitApp(a.page);
+      assert(canon(await dump(a.page)) === before, 'zweiter Start hat Daten verändert');
+      // Einheit fortsetzen und beenden
+      const r = await a.page.evaluate(async () => {
+        go('home'); resumeUI(); const si0 = S.si;
+        while (S) { S.remain = 0; advance(true); await new Promise((r) => setTimeout(r, 0)); }
+        await new Promise((r) => setTimeout(r, 600));
+        const h = await hAll(); const x = h[h.length - 1];
+        return { si0, n: h.length, status: x.status, total: x.total, pid: x.programId, count: x.count, ids: x.segments.every((s) => s.exerciseId), done: x.segments.filter((s) => s.done).length };
+      });
+      assert(r.si0 === 9 && r.n === FIX.hist.length + 1 && r.status === 'done' && r.total >= 300 && r.pid === 'fit30' && r.count === 13 && r.ids && r.done === 13, 'fortgesetzte Einheit: ' + JSON.stringify(r));
+      return `fortgesetzt ab Abschnitt ${r.si0 + 1}, Dauer ${r.total} s`;
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B17', 'Migration: Sonderfälle (leer, Level Profi, ungültige Werte, beschädigte Einheit, fehlende Felder)', async () => {
+    const a = await freshApp();
+    try {
+      const r = await a.page.evaluate(() => {
+        const o = {};
+        o.leer = migrateV1({ kv: {}, hist: [] });
+        o.profi = migrateV1({ kv: { level: 'P' }, hist: [] });
+        o.kaputt = migrateV1({ kv: { level: 'X', meta: { stage: 'x', ptr: null }, prog: [{ s: 9, w: 'x', pain: 1 }, null, { s: -3, w: 55 }] }, hist: [] });
+        o.skips = migrateV1({ kv: { skips: [3] }, hist: [] });
+        const seg = { t: 'w', e: 0, d: 30 }, ok = { v: 2, day: 2, lv: 'F', si: 0, remain: 5000, endAt: 1, run: false, t0: 1, act: 0, segs: [seg], log: [] };
+        o.sessOk = migrateV1({ kv: { session: ok }, hist: [] });
+        o.sessV1 = migrateV1({ kv: { session: { ...ok, v: 1 } }, hist: [] });
+        o.sessE99 = migrateV1({ kv: { session: { ...ok, segs: [{ t: 'w', e: 99, d: 5 }] } }, hist: [] });
+        o.sessNull = migrateV1({ kv: { session: { ...ok, segs: [null] } }, hist: [] });
+        o.hist = migrateV1({ kv: {}, hist: [
+          { id: 1, status: 'done', day: 1, segments: [{ ex: 'Side Plank rechts' }, { ex: 'Unbekannt' }, null], fb: { r: 1, t: 0, p: 1, pe: 11 }, planned: 25 },
+          { id: 2, status: 'aborted', day: 2, segments: null, fb: { r: 0, t: 0, p: 0, pe: null } },
+          { id: 3, status: 'done', day: 3, segments: [], fb: { pe: 99 } },
+        ] }).hist;
+        return o;
+      });
+      const ids = Object.keys(r.leer.set.progress.fit30.ex);
+      assert(canon(ids.slice().sort()) === canon(V1_IDS.slice().sort()), 'Übungs-IDs: ' + ids.join());
+      assert(r.leer.set.progress.fit30.level === 'F' && V1_IDS.every((id) => canon(r.leer.set.progress.fit30.ex[id]) === canon({ s: 1, w: 30, pain: false })), 'leer: Standardwerte (Fortgeschritten, 30 s)');
+      assert(r.leer.del.join() === 'level,skips,prog,meta' && !('session' in r.leer.set) && canon(r.leer.set.legacy1) === '{}', 'leer: Löschliste/Sicherheitskopie');
+      assert(V1_IDS.every((id) => r.profi.set.progress.fit30.ex[id].s === 2) && r.profi.set.progress.fit30.level === 'P', 'Profi startet mit Variante 3');
+      const k = r.kaputt.set.progress.fit30;
+      assert(k.level === 'F' && k.stage === 0 && k.ptr === 0 && k.rc === 0, 'ungültige Meta/Level: ' + JSON.stringify(k));
+      assert(canon(k.ex['jumping-jacks']) === canon({ s: 2, w: 30, pain: true }) && canon(k.ex.squats) === canon({ s: 1, w: 30, pain: false }) && canon(k.ex['push-ups']) === canon({ s: 0, w: 55, pain: false }) && canon(k.ex.plank) === canon({ s: 1, w: 30, pain: false }), 'ungültige Werte: ' + canon(k.ex));
+      assert(canon(r.skips.set.legacy1.skips) === '[3]', 'skips bleiben in der Sicherheitskopie');
+      const s = r.sessOk.set.session;
+      assert(s && s.v === 3 && s.segs[0].ex === 'jumping-jacks' && s.segs[0].p === 20 && s.segs[0].sd === -1 && s.remain === 5000 && !r.sessOk.del.includes('session'), 'gültige Einheit: ' + JSON.stringify(s));
+      for (const n of ['sessV1', 'sessE99', 'sessNull']) assert(!('session' in r[n].set) && r[n].del.includes('session') && r[n].set.legacy1.session, n + ': beschädigte Einheit muss verworfen, aber gesichert werden');
+      const h = r.hist;
+      assert(h[0].segments.length === 2 && h[0].segments[0].exerciseId === 'side-plank' && h[0].segments[1].exerciseId === null && h[0].fb.pe === 'side-plank' && h[0].count === 13, 'Verlauf 1: ' + canon(h[0]));
+      assert(canon(h[1].segments) === '[]' && h[1].fb.pe === null && h[1].count === 13 && h[1].status === 'aborted', 'Verlauf 2: ' + canon(h[1]));
+      assert(h[2].fb.pe === null, 'unbekannte Übungsnummer wird zu null: ' + canon(h[2]));
+      return '11 Fälle';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B18', 'Datenmodell: Verweise, Progressionsgruppen, Posen und Plan sind in sich stimmig', async () => {
+    const a = await freshApp();
+    try {
+      const r = await a.page.evaluate(() => {
+        const bad = [], chk = (c, m) => { if (!c) bad.push(m); };
+        const uniq = (xs) => new Set(xs).size === xs.length;
+        chk(uniq(EXERCISES.map((x) => x.id)) && uniq(SESSIONS.map((x) => x.id)) && uniq(PROGRAMS.map((x) => x.id)), 'IDs nicht eindeutig');
+        for (const x of EXERCISES) {
+          chk(/^[a-z0-9-]+$/.test(x.id), x.id + ': ID-Form'); chk(x.name && x.type === 'zeit', x.id + ': Name/Typ');
+          chk(Array.isArray(x.variants) && x.variants.length >= 1 && x.variants.every((v) => typeof v === 'string' && v), x.id + ': Varianten');
+          chk(Number.isInteger(x.cap) && x.cap > 0, x.id + ': Obergrenze');
+          const p = x.pose; chk(p && p.per > 0, x.id + ': Tempo');
+          for (const k of ['a', 'b']) chk(p && p[k].length === 22 && p[k].every((v, i) => Number.isFinite(v) && v >= 0 && v <= (i % 2 ? 120 : 200)), `${x.id}: Pose ${k} (22 Zahlen im Bild)`);
+          if (x.sides) chk(x.sides.length === 2 && x.sides.every((s) => s.name), x.id + ': Seiten');
+        }
+        for (const se of SESSIONS) for (const it of se.items) { chk(EXI[it.ex], se.id + ': unbekannte Übung ' + it.ex); chk(Number.isInteger(it.pause) && it.pause > 0, se.id + ': Pause ' + it.ex); }
+        for (const pr of PROGRAMS) {
+          chk(pr.min > 0 && pr.step > 0, pr.id + ': min/step');
+          chk(pr.days.every((d) => (d.rest === true) !== !!d.session && (!d.session || SEI[d.session])), pr.id + ': Tage (Ruhetag oder gültige Einheit)');
+          const used = progExIds(pr), grp = pr.groups.flat();
+          chk(uniq(grp) && grp.length === used.length && used.every((id) => grp.includes(id)), pr.id + ': Gruppen müssen jede Übung genau einmal enthalten');
+          for (const id of used) { const e = EXI[id]; chk((e.cap - pr.min) % pr.step === 0 && e.cap - 2 * pr.step >= pr.min, `${pr.id}/${id}: Obergrenze passt nicht zur Schrittweite`); }
+          for (const lv of LV) { const s = newState(pr, lv); chk(canon0(Object.keys(s.ex)) === canon0(used), pr.id + ': Startzustand ' + lv); chk(JSON.stringify(normState(pr, s)) === JSON.stringify(s), pr.id + ': normState verändert gültigen Zustand'); }
+          for (const g of [null, undefined, 5, 'x', [], {}, { ex: 7 }, { level: 'Z', stage: -4, ptr: 99, ex: { plank: { s: 99, w: 'a' } } }]) { try { const s = normState(pr, g); chk(canon0(Object.keys(s.ex)) === canon0(used) && s.ptr < pr.groups.length, pr.id + ': normState ' + JSON.stringify(g)); } catch (e) { bad.push(pr.id + ': normState wirft bei ' + JSON.stringify(g)); } }
+        }
+        function canon0(x) { return JSON.stringify([...x].sort()); }
+        // Plan der Ganzkörper-Einheit
+        st = newState(PR, 'F'); const se = sesOf(1), sg = buildSegs(se), w = sg.filter((x) => x.t === 'w');
+        chk(sg.length === 25 && w.length === 13 && sg.every((x, i) => x.t === (i % 2 ? 'r' : 'w')) && segsDur(sg) === 640, 'Plan: 25 Abschnitte, 13 Übungen, 640 s');
+        chk(w[11].n === 'Side Plank links' && w[12].n === 'Side Plank rechts' && w[11].ex === w[12].ex && w[11].sd === 0 && w[12].sd === 1 && sg[23].d === 20 && sg[24].t === 'w', 'Seitstütz: zwei Seiten, 20 s Pause dazwischen, keine Pause am Ende');
+        const pl = poseOf(w[11], 'F'), pr2 = poseOf(w[12], 'F');
+        chk(pr2.a.every((v, i) => v === (i % 2 ? pl.a[i] : 200 - pl.a[i])), 'rechte Seite ist die gespiegelte linke');
+        chk(poseOf(w[0], 'P').per < poseOf(w[0], 'F').per && poseOf(w[1], 'P').per === poseOf(w[1], 'F').per, 'Profi: nur Jumping Jacks/High Knees schneller');
+        chk(PROGRAMS.length >= 1 && ND === 30 && NT === 24 && PR.days.filter((d) => d.rest).map((d) => PR.days.indexOf(d) + 1).join() === '5,9,13,18,22,27', 'Fit30: 30 Tage, 24 Trainingstage, Ruhetage 5, 9, 13, 18, 22, 27');
+        return bad;
+      });
+      assert(!r.length, r.join(' | '));
+      return 'Übungen, Einheit, Programm, Zustand, Posen';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B19', 'Neustart: Fortschritt und Verlauf bleiben erhalten, Verlauf trägt Programm-, Einheits- und Übungs-IDs; Export enthält alles', async () => {
+    const a = await freshApp();
+    try {
+      await playWorkout(a.page, W(13));
+      await a.page.evaluate(() => { fbA(0); fbA(0); fbA(0); });
+      await a.page.waitForFunction(() => /Gespeichert/.test(document.getElementById('sh').innerText), { timeout: 5000 });
+      const live = await a.page.evaluate(() => ({ st: JSON.parse(JSON.stringify(st)), exp: exportData() }));
+      assert(live.st.stage === 1, 'Stufe nach „Zu leicht + Sauber“: ' + live.st.stage);
+      assert(live.exp.format === 2 && live.exp.progress.fit30.stage === 1 && live.exp.history.length === 1 && live.exp.history[0].programId === 'fit30', 'Export: ' + Object.keys(live.exp).join());
+      await a.page.reload({ waitUntil: 'load' }); await waitApp(a.page);
+      const after = await a.page.evaluate(() => ({ st: JSON.parse(JSON.stringify(st)), h: hist.map((x) => ({ pid: x.programId, sid: x.sessionId, count: x.count, ids: x.segments.every((s) => s.exerciseId), ch: x.changes.length > 0, stage: x.stage, status: x.status })) }));
+      assert(canon(after.st) === canon(live.st), 'Fortschritt nach Neustart anders');
+      assert(canon(after.h) === canon([{ pid: 'fit30', sid: 'fit30-ganzkoerper', count: 13, ids: true, ch: true, stage: 1, status: 'done' }]), 'Verlauf: ' + canon(after.h));
+      const d = await dump(a.page);
+      assert(d.version === 2 && !('legacy1' in d.kv) && ['level', 'skips', 'prog', 'meta'].every((k) => !(k in d.kv)), 'Neuinstallation: ' + d.version + ' ' + Object.keys(d.kv).join());
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B20', 'Level wechseln: gleiches Level ändert nichts; anderes setzt mit Rückfrage zurück und bleibt nach Neustart', async () => {
+    const a = await freshApp();
+    try {
+      await a.page.evaluate(async () => { await stg(1); await stg(1); });
+      const n0 = a.ctl.msgs.length;
+      const same = await a.page.evaluate(() => { const b = JSON.stringify(st); setLv('F'); return JSON.stringify(st) === b && st.stage === 2; });
+      assert(same && a.ctl.msgs.length === n0, 'Tippen auf das aktuelle Level darf weder zurücksetzen noch nachfragen');
+      a.ctl.accept = false;
+      await a.page.evaluate(() => setLv('P'));
+      assert(/zurücksetzen/.test(a.ctl.msgs.at(-1)), 'Rückfrage fehlt: ' + a.ctl.msgs.at(-1));
+      assert((await a.page.evaluate(() => st.level + st.stage)) === 'F2', 'Abbrechen muss alles lassen');
+      a.ctl.accept = true;
+      await a.page.evaluate(() => setLv('P')); await sleep(300);
+      await a.page.reload({ waitUntil: 'load' }); await waitApp(a.page);
+      const r = await a.page.evaluate(() => ({ level: st.level, stage: st.stage, s: Object.values(st.ex).every((x) => x.s === 2 && x.w === 30) }));
+      assert(r.level === 'P' && r.stage === 0 && r.s, 'nach Neustart: ' + JSON.stringify(r));
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B21', 'Migration schlägt fehl: Datenbank bleibt unverändert in Version 1, Hinweis erscheint, nächster Start migriert', async () => {
+    const hook = () => { const o = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (k === 'progress') throw new Error('Testfehler beim Schreiben'); return o.apply(this, arguments); }; };
+    const a = await legacyApp(FIX, hook);
+    try {
+      await a.open();
+      const txt = await a.page.evaluate(() => document.getElementById('m').innerText);
+      assert(/Daten nicht lesbar/.test(txt) && /nichts gelöscht/.test(txt), 'Hinweis fehlt: ' + txt.replace(/\n+/g, ' | '));
+      const d = await dump(a.page);
+      assert(d.version === 1, 'Datenbank hätte in Version 1 bleiben müssen: ' + d.version);
+      assert(canon(d.kv) === canon(FIX.kv) && canon(d.hist) === canon(FIX.hist), 'Altbestand wurde verändert');
+      assert(!a.problems.length, a.problems.join(' | '));
+      const b = await a.ctx.newPage();                       // gleicher Speicher, ohne den künstlichen Fehler
+      b.on('pageerror', (e) => a.problems.push(e.message));
+      await b.goto(URL_BASE + 'index.html', { waitUntil: 'load' }); await waitApp(b);
+      const d2 = await dump(b);
+      assert(d2.version === 2 && d2.kv.progress && d2.hist.length === FIX.hist.length, 'zweiter Versuch: ' + d2.version);
+      assert(!/Daten nicht lesbar/.test(await b.evaluate(() => document.getElementById('m').innerText)), 'Hinweis müsste verschwunden sein');
+      return 'v1 unverändert, danach Version 2';
     } finally { await a.ctx.close(); }
   });
 }
