@@ -1,0 +1,956 @@
+{
+ "version": 1,
+ "kv": {
+  "meta": {
+   "ptr": 1,
+   "stage": 1,
+   "rc": 0
+  },
+  "prog": [
+   {
+    "s": 1,
+    "w": 30,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 30,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 35,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 30,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 30,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 30,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 35,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 35,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 30,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 30,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 35,
+    "pain": false
+   },
+   {
+    "s": 1,
+    "w": 30,
+    "pain": false
+   }
+  ],
+  "session": {
+   "v": 2,
+   "fb": {},
+   "day": 7,
+   "lv": "F",
+   "segs": [
+    {
+     "t": "w",
+     "e": 0,
+     "d": 30
+    },
+    {
+     "t": "r",
+     "e": 0,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "e": 1,
+     "d": 30
+    },
+    {
+     "t": "r",
+     "e": 1,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "e": 2,
+     "d": 35
+    },
+    {
+     "t": "r",
+     "e": 2,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "e": 3,
+     "d": 30
+    },
+    {
+     "t": "r",
+     "e": 3,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "e": 4,
+     "d": 30
+    },
+    {
+     "t": "r",
+     "e": 4,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "e": 5,
+     "d": 30
+    },
+    {
+     "t": "r",
+     "e": 5,
+     "d": 25
+    },
+    {
+     "t": "w",
+     "e": 6,
+     "d": 35
+    },
+    {
+     "t": "r",
+     "e": 6,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "e": 7,
+     "d": 35
+    },
+    {
+     "t": "r",
+     "e": 7,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "e": 8,
+     "d": 30
+    },
+    {
+     "t": "r",
+     "e": 8,
+     "d": 25
+    },
+    {
+     "t": "w",
+     "e": 9,
+     "d": 30
+    },
+    {
+     "t": "r",
+     "e": 9,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "e": 10,
+     "d": 35
+    },
+    {
+     "t": "r",
+     "e": 10,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "e": 11,
+     "d": 30
+    },
+    {
+     "t": "r",
+     "e": 11,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "e": 12,
+     "d": 30
+    }
+   ],
+   "si": 9,
+   "remain": 11000,
+   "endAt": 1797032623535,
+   "run": false,
+   "log": [
+    {
+     "ex": "Jumping Jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "variant": "Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "t0": 1797032552534,
+   "paused": 0,
+   "act": 300
+  },
+  "snd": false,
+  "theme": "dark"
+ },
+ "hist": [
+  {
+   "changes": [
+    "Push-ups: 35 s · Liegestütze",
+    "Superman-Rudern (Zug): 35 s · Superman-Rudern (W-Zug)",
+    "Push-up Rotation: 35 s · Liegestütz mit Rotation",
+    "Plank: 35 s · Unterarmstütz"
+   ],
+   "date": "2026-11-28T06:00:00.000Z",
+   "day": 1,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "variant": "Liegestütze",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "variant": "Reverse Lunge",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "variant": "Unterarmstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "variant": "Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "planned": 25,
+   "total": 640,
+   "plannedTotal": 640,
+   "id": 1,
+   "fb": {
+    "r": 0,
+    "t": 0,
+    "p": 0,
+    "pe": null
+   },
+   "stage": 1
+  },
+  {
+   "changes": [],
+   "date": "2026-11-29T17:00:00.000Z",
+   "day": 2,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "variant": "Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "variant": "Reverse Lunge",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "variant": "Unterarmstütz",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "variant": "Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "planned": 25,
+   "total": 660,
+   "plannedTotal": 660,
+   "id": 2,
+   "fb": {
+    "r": 1,
+    "t": 0,
+    "p": 0,
+    "pe": null
+   },
+   "stage": 1
+  },
+  {
+   "changes": [
+    "Squats: 35 s · Kniebeuge, volle Tiefe",
+    "Reverse Lunges: 35 s · Reverse Lunge",
+    "Glute Bridge: 35 s · Glute Bridge, 2 s Halten oben",
+    "Hip Hinge: 35 s · Good Morning, 3 s Absenken"
+   ],
+   "date": "2026-11-30T05:00:00.000Z",
+   "day": 3,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "variant": "Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "variant": "Reverse Lunge",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "variant": "Unterarmstütz",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "variant": "Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "planned": 25,
+   "total": 660,
+   "plannedTotal": 660,
+   "id": 3,
+   "fb": {
+    "r": 1,
+    "t": 0,
+    "p": 0,
+    "pe": null
+   },
+   "stage": 2
+  },
+  {
+   "changes": [],
+   "date": "2026-12-01T19:00:00.000Z",
+   "day": 4,
+   "level": "F",
+   "status": "partial",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "variant": "Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "variant": "Reverse Lunge",
+     "work": 35,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Plank",
+     "variant": "Unterarmstütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "High Knees",
+     "variant": "Kniehebelauf",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Hip Hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Push-up Rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Side Plank links",
+     "variant": "Seitstütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Side Plank rechts",
+     "variant": "Seitstütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    }
+   ],
+   "planned": 25,
+   "total": 450,
+   "plannedTotal": 680,
+   "id": 4
+  },
+  {
+   "changes": [
+    "Schmerz gemeldet: Stufe bleibt gleich. Reverse Crunches bitte auslassen oder abklären lassen."
+   ],
+   "date": "2026-12-02T18:00:00.000Z",
+   "day": 4,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "variant": "Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "variant": "Reverse Lunge",
+     "work": 35,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "variant": "Unterarmstütz",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "variant": "Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "variant": "Seitstütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    }
+   ],
+   "planned": 25,
+   "total": 650,
+   "plannedTotal": 680,
+   "id": 5,
+   "fb": {
+    "r": 1,
+    "t": 1,
+    "p": 1,
+    "pe": 3
+   },
+   "stage": 2
+  },
+  {
+   "changes": [
+    "Squats: 30 s · Kniebeuge, volle Tiefe",
+    "Reverse Lunges: 30 s · Reverse Lunge",
+    "Glute Bridge: 30 s · Glute Bridge, 2 s Halten oben",
+    "Hip Hinge: 30 s · Good Morning, 3 s Absenken"
+   ],
+   "date": "2026-12-04T07:00:00.000Z",
+   "day": 6,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "variant": "Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "variant": "Reverse Lunge",
+     "work": 35,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "variant": "Unterarmstütz",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "variant": "Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "planned": 25,
+   "total": 680,
+   "plannedTotal": 680,
+   "id": 6,
+   "fb": {
+    "r": 2,
+    "t": 1,
+    "p": 0,
+    "pe": null
+   },
+   "stage": 1
+  },
+  {
+   "changes": [],
+   "date": "2026-12-04T23:43:32.450Z",
+   "day": 7,
+   "level": "F",
+   "status": "aborted",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "variant": "Jumping Jacks",
+     "work": 20,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "variant": "Teilkniebeuge",
+     "work": 12,
+     "rest": 20,
+     "done": false
+    }
+   ],
+   "planned": 25,
+   "total": 140,
+   "plannedTotal": 640,
+   "id": 7
+  }
+ ]
+}
