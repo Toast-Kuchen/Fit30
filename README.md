@@ -4,7 +4,7 @@ Installierbare Web-App (PWA) für ein 30-Tage-Ganzkörpertraining ohne Geräte. 
 
 Live: https://toast-kuchen.github.io/Fit30/ (GitHub Pages aus `main`; öffentliches Repo – keine Geheimnisse committen)
 
-Version 1.1.0 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fit30-v12`.
+Version 1.2.0 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fit30-v13`.
 
 ## Was die App kann
 
@@ -29,12 +29,14 @@ Safari → Teilen → „Zum Home-Bildschirm“. Die installierte App hat einen 
 | `sw.js` | Service Worker (Offline-Betrieb, Updates) |
 | `manifest.json` | App-Name, Farben, Icons |
 | `icon-180.png`, `icon-192.png`, `icon-512.png` | Icons (Dateinamen **klein** schreiben, siehe unten) |
-| `tests/run-tests.mjs`, `package.json` | automatische Tests (nur für die Entwicklung) |
+| `tests/run-tests.mjs`, `tests/fixtures/`, `package.json` | automatische Tests samt Altbestand für die Migrationstests (nur für die Entwicklung) |
 | `CLAUDE.md` | Arbeitsregeln für die Weiterentwicklung mit Claude Code |
 
 ## Daten
 
-IndexedDB, Datenbank `fit30`: Store `kv` (Level, Fortschritt, Einstellungen, laufende Einheit) und Store `hist` (abgeschlossene und abgebrochene Einheiten). Pro Gerät, Browser und Adresse; keine Synchronisation.
+IndexedDB, Datenbank `fit30` (Version 2): Store `kv` (`progress` = Fortschritt je Programm, `snd`, `theme`, `session` = laufende Einheit, `legacy1` = Sicherheitskopie der Werte aus Version 1) und Store `hist` (Einheiten mit Programm-, Einheits- und Übungs-IDs). Pro Gerät, Browser und Adresse; keine Synchronisation. Beim ersten Start der neuen Version werden Daten aus Version 1 automatisch übernommen; schlägt das fehl, bleibt die alte Datenbank unverändert und die App zeigt einen Hinweis.
+
+Inhalte (Übungen, Einheiten, Programme) stehen als Datensätze im Kopf von `index.html`: eine Übung hat ID, Name, Typ, Varianten, Obergrenze und zwei Posen; eine Einheit ist eine Liste von Übungen mit Pausen; ein Programm ordnet jedem Tag Ruhe oder eine Einheit zu und legt die Progressionsgruppen fest. Fit30 ist das einzige Programm.
 
 ## Updates
 
@@ -49,7 +51,7 @@ npm ci
 CHROME_PATH=/usr/bin/google-chrome npm test
 ```
 
-20 Tests (6 statische, 14 im echten Chrome): Syntax, Manifest und Icons, Dateiliste des Service Workers, Versionsnummer, Dateiumfang, Start ohne Fehler, Installation des Service Workers, Offline-Start, 50-%-Regel, aktive Dauer, Progression (auch am Maximum), Ruhetag-Logik (Monats-/Jahreswechsel, Sommerzeit), Startseite, Rückfrage bei unterbrochenem Training, abgebrochene Datenbank-Transaktion. Der Test-Webserver ahmt GitHub Pages nach (Unterpfad `/Fit30/`, Groß-/Kleinschreibung, `max-age=600`). Einzelne Tests: `FIT30_TEST_ONLY=S03,B02 npm test`.
+27 Tests (6 statische, 21 im echten Chrome): Syntax, Manifest und Icons, Dateiliste des Service Workers, Versionsnummer, Dateiumfang, Start ohne Fehler, Installation des Service Workers, Offline-Start, 50-%-Regel, aktive Dauer, Progression (auch am Maximum), Ruhetag-Logik (Monats-/Jahreswechsel, Sommerzeit), Startseite, Rückfrage bei unterbrochenem Training, abgebrochene Datenbank-Transaktion, Migration von Datenbank-Version 1 (echter Altbestand aus `tests/fixtures/v1-daten.json`, Sonderfälle, fehlgeschlagene Migration), Stimmigkeit des Datenmodells, Neustart, Level-Wechsel. Der Test-Webserver ahmt GitHub Pages nach (Unterpfad `/Fit30/`, Groß-/Kleinschreibung, `max-age=600`). Einzelne Tests: `FIT30_TEST_ONLY=S03,B02 npm test`.
 
 ## Nicht geprüft
 
