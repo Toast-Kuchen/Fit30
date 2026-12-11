@@ -2,7 +2,7 @@
 
 30-Tage-Trainingsplan als installierbare Web-App (PWA), iPhone-first, offline lauffähig, deutsche Oberfläche.
 Live: https://toast-kuchen.github.io/Fit30/ (GitHub Pages aus `main`, Ordner Wurzel; öffentliches Repo – keine Geheimnisse committen).
-Version 1.0.1 (`VERSION` in `index.html`), Cache `fit30-v11`.
+Version 1.1.0 (`VERSION` in `index.html`), Cache `fit30-v12`.
 
 ## Branches
 
@@ -15,7 +15,9 @@ Version 1.0.1 (`VERSION` in `index.html`), Cache `fit30-v11`.
 
 - Reines Vanilla-JS, kein Framework, kein Build-Schritt, keine Module. **Die ganze App steht in `index.html`** (CSS im `<style>`, JavaScript in einem `<script>`). Inline-`onclick`-Handler sind üblich; Texte, die in `innerHTML` landen, dürfen keine ungeprüften Nutzereingaben enthalten.
 - Trainingsdaten stehen im Kopf des Skripts: `EX` (13 Übungen), `VR` (Varianten je Übung, 12 Plätze: Seitstütz links/rechts teilen sich Platz 11), `PAUSE`, `ANI` (Animationen als zwei Posen mit je 11 Gelenkpunkten), `GR` (Progressionsgruppen), `REST`/`MX` (Ruhetage).
-- Fortschritt: `prog` (Variante und Dauer je Platz), `meta` (Stufe, Gruppenzeiger), `applyProg` wertet nach jeder Einheit die Rückmeldung aus.
+- Fortschritt: `prog` (Variante und Dauer je Platz), `meta` (Stufe, Gruppenzeiger `ptr`, Zähler `rc` für „Richtig + Sauber“), `applyProg` wertet nach jeder Einheit die Rückmeldung aus. Eine Steigerung überspringt Gruppen, die am Maximum sind; die Stufe zählt nur, wenn sich wirklich etwas ändert.
+- Einheit: `S` (laufende Einheit, `act` = aktive Sekunden), `finish(how)` mit `how` = `end` oder `abort`. Status in `hist`: `done` (mehr als 50 % der Übungen gemacht, Tag zählt, Feedback-Abfrage), `partial` (unvollständig); ältere Einträge können `aborted` heißen.
+- Kalender: `plan(now)` liefert, ob heute trainiert werden darf (`ready`), sonst Ruhetag (`restNo`) oder „heute schon trainiert“ und das Datum des nächsten Trainings (`next`). Rechnet mit lokalen Kalendertagen.
 - Daten: IndexedDB `fit30` (Version 1), Store `kv` (Schlüssel `level`, `skips`, `prog`, `meta`, `snd`, `theme`, `session`) und Store `hist` (`id` automatisch). Eine laufende Einheit liegt unter `session` (Format `v: 2`). Es gibt bisher **keine Migration**: Ändert sich die Struktur gespeicherter Daten, Datenbankversion erhöhen und Migration schreiben.
 - Ton: Web Audio plus Ersatzweg über ein Audio-Element (iOS-Besonderheiten), Bildschirm wach halten über Wake Lock.
 
@@ -51,7 +53,7 @@ Version 1.0.1 (`VERSION` in `index.html`), Cache `fit30-v11`.
 Reihenfolge, je Schritt ein Pull Request:
 
 1. **Technik** (erledigt in 1.0.1): Service Worker, Icons, Manifest, README, `CLAUDE.md`, Tests, Versionsanzeige.
-2. **Verhalten:** Ein Tag zählt, sobald mehr als 50 % der Übungen gemacht wurden (13 Übungen: mindestens 7 nicht übersprungene). Dauer = aktive Zeit statt Wanduhr. Progression: „Zu leicht + Sauber“ steigert bei jeder Einheit, „Richtig + Sauber“ bei jeder zweiten. Ruhetage real (**Variante a**): pro Kalendertag zählt nur ein Training, nach Tag 4 erscheint am Folgetag „Ruhetag“, kein festes Startdatum. „Tag überspringen“ (`toggleSkip`) wird nicht wiederhergestellt.
+2. **Verhalten** (erledigt in 1.1.0): Ein Tag zählt, sobald mehr als 50 % der Übungen gemacht wurden (13 Übungen: mindestens 7 nicht übersprungene). Dauer = aktive Zeit statt Wanduhr. Progression: „Zu leicht + Sauber“ steigert bei jeder Einheit, „Richtig + Sauber“ bei jeder zweiten. Ruhetage real (**Variante a**): pro Kalendertag zählt nur ein Training, nach Tag 4 erscheint am Folgetag „Ruhetag“, kein festes Startdatum. „Tag überspringen“ (`toggleSkip`, `skips`) wird nicht wiederhergestellt; der tote Code fällt in Schritt 3 weg.
 3. **Datenmodell auslagern** ohne sichtbare Änderung, mit Migration der bisherigen Daten: Übung (ID, Name, Typ, Varianten, Obergrenze, Pose), Einheit, Programm; Historie mit `exerciseId`/`programId`.
 4. **Baukasten:** Übungen und ganze Trainings in der App anlegen (eigene Übungen mit Pflicht-Kurzbeschreibung), Export und Import, weitere Grundtrainings (z. B. Bauchprogramm, Inhalte werden mit dem Nutzer besprochen).
 5. **Animations-Editor** für eigene Übungen (Posen A und B per Fingerzeig auf 11 Gelenkpunkten). Bis dahin keine fremde Animation für eigene Übungen zeigen, nur die Beschreibung.

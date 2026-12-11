@@ -4,13 +4,16 @@ Installierbare Web-App (PWA) für ein 30-Tage-Ganzkörpertraining ohne Geräte. 
 
 Live: https://toast-kuchen.github.io/Fit30/ (GitHub Pages aus `main`; öffentliches Repo – keine Geheimnisse committen)
 
-Version 1.0.1 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fit30-v11`.
+Version 1.1.0 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fit30-v12`.
 
 ## Was die App kann
 
 - 30 Tage: 24 Trainingstage und 6 Ruhetage (Tag 5, 9, 13, 18, 22, 27).
 - Eine Einheit besteht aus 13 Übungen mit Pausen (zu Beginn 10:40 Minuten). Ein Timer führt durch die Einheit, mit Tönen, Vibration und Animation der Übung.
-- Drei Fitnesslevel (Anfänger, Fortgeschritten, Profi). Nach jeder Einheit gibt der Nutzer Rückmeldung (Gesamteindruck, Technik, Schmerzen); daraus passt die App die Belastung an.
+- Drei Fitnesslevel (Anfänger, Fortgeschritten, Profi). Nach jeder Einheit gibt der Nutzer Rückmeldung (Gesamteindruck, Technik, Schmerzen); daraus passt die App die Belastung an: „Zu leicht“ + „Sauber“ steigert bei jeder Einheit, „Richtig“ + „Sauber“ bei jeder zweiten, „Zu schwer“ oder unsaubere Technik senkt. Ist alles am Maximum, bleibt die Stufe stehen.
+- **Ein Tag zählt**, sobald mehr als die Hälfte der Übungen gemacht ist (13 Übungen: mindestens 7; übersprungene zählen nicht). Sonst steht die Einheit als „unvollständig“ im Verlauf und der Tag bleibt offen.
+- **Ein Training pro Kalendertag.** Ruhetage sind echte Tage: Nach Tag 4 erscheint am Folgetag „Ruhetag“, Tag 6 ist ab dem übernächsten Tag möglich. Es gibt kein festes Startdatum; ein ausgefallener Tag verschiebt nichts.
+- Die Dauer im Verlauf ist die aktive Zeit (ohne Unterbrechungen).
 - Kalender, Verlauf mit Kennzahlen, Export der Daten als JSON, Hell/Dunkel.
 - Eine unterbrochene Einheit lässt sich fortsetzen.
 
@@ -46,7 +49,7 @@ npm ci
 CHROME_PATH=/usr/bin/google-chrome npm test
 ```
 
-10 Tests (6 statische, 4 im echten Chrome): Syntax, Manifest und Icons, Dateiliste des Service Workers, Versionsnummer, Dateiumfang, Start ohne Fehler, Installation des Service Workers, Offline-Start. Der Test-Webserver ahmt GitHub Pages nach (Unterpfad `/Fit30/`, Groß-/Kleinschreibung, `max-age=600`). Einzelne Tests: `FIT30_TEST_ONLY=S03,B02 npm test`.
+20 Tests (6 statische, 14 im echten Chrome): Syntax, Manifest und Icons, Dateiliste des Service Workers, Versionsnummer, Dateiumfang, Start ohne Fehler, Installation des Service Workers, Offline-Start, 50-%-Regel, aktive Dauer, Progression (auch am Maximum), Ruhetag-Logik (Monats-/Jahreswechsel, Sommerzeit), Startseite, Rückfrage bei unterbrochenem Training, abgebrochene Datenbank-Transaktion. Der Test-Webserver ahmt GitHub Pages nach (Unterpfad `/Fit30/`, Groß-/Kleinschreibung, `max-age=600`). Einzelne Tests: `FIT30_TEST_ONLY=S03,B02 npm test`.
 
 ## Nicht geprüft
 
