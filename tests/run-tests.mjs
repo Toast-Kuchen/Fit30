@@ -6,7 +6,8 @@
 //
 // Teil 1 (ohne Browser, S…): Syntax, Manifest, Icons, Service-Worker-Dateiliste, Dateiumfang, Versionsnummer.
 // Teil 2 (echter Chrome, B…): Start, Service Worker, Offline-Betrieb, Verhaltensregeln (50-%-Regel, aktive Dauer, Progression, Ruhetage),
-//   Datenmodell (Verweise, Plan), Migration der Datenbank von Version 1 auf 2 (Fixture tests/fixtures/v1-daten.json, vom alten Code 1.1.0 erzeugt).
+//   Datenmodell (Verweise, Plan), Steigerung mit Runden, Tagesansicht, Migration der Datenbank von Version 1 auf 2 und 2 auf 3
+//   (Fixtures tests/fixtures/v1-daten.json, vom alten Code 1.1.0 erzeugt, und v2-daten.json, vom alten Code 1.2.0 erzeugt).
 // Der Test-Webserver ahmt GitHub Pages nach: App unter /Fit30/, Groß-/Kleinschreibung der Dateinamen wird beachtet
 // (auch auf Mac/Windows), alle Antworten mit "Cache-Control: max-age=600".
 import http from 'node:http';
@@ -295,9 +296,9 @@ if (browser) {
     try {
       const r = await playWorkout(a.page, W(13));
       assert(r.status === 'done', JSON.stringify(r));
-      assert(r.total === r.plannedTotal && r.total === 640, `Dauer ${r.total} s statt 640 s (Wanduhr wären ~10800 s)`);
+      assert(r.total === r.plannedTotal && r.total === 770, `Dauer ${r.total} s statt 770 s (Wanduhr wären ~10800 s)`);
       const txt = await a.page.evaluate(() => { closeSh(); go('his'); return document.getElementById('m').innerText; });
-      assert(/10:40/.test(txt) && !/180:00/.test(txt), 'Verlauf zeigt nicht 10:40');
+      assert(/12:50/.test(txt) && !/180:00/.test(txt), 'Verlauf zeigt nicht 12:50');
       return 'total ' + r.total + ' s';
     } finally { await a.ctx.close(); }
   });
@@ -433,11 +434,26 @@ if (browser) {
       return r;
     } finally { await a.ctx.close(); }
   });
-  // ---------------- Datenmodell und Migration (Version 1.2.0)
+  // ---------------- Datenmodell und Migration (Version 1.2.0 und 1.3.0)
   const FIX = JSON.parse(read('tests/fixtures/v1-daten.json'));
   // Tabellen des Altstands (Version 1), unabhängig vom Code der App aufgeschrieben
   const V1_IDS = ['jumping-jacks', 'squats', 'push-ups', 'reverse-crunches', 'glute-bridge', 'reverse-lunges', 'superman-rows', 'plank', 'high-knees', 'hip-hinge', 'push-up-rotation', 'side-plank'];
   const V1_NAMES = { 'Jumping Jacks': 'jumping-jacks', Squats: 'squats', 'Push-ups': 'push-ups', 'Reverse Crunches': 'reverse-crunches', 'Glute Bridge': 'glute-bridge', 'Reverse Lunges': 'reverse-lunges', 'Superman-Rudern (Zug)': 'superman-rows', Plank: 'plank', 'High Knees': 'high-knees', 'Hip Hinge': 'hip-hinge', 'Push-up Rotation': 'push-up-rotation', 'Side Plank links': 'side-plank', 'Side Plank rechts': 'side-plank' };
+  // Tabellen für den Schritt Version 2 → 3 (Namen, Variantentexte, Variantenindex), ebenfalls unabhängig vom Code der App
+  const V3_NAME = { 'jumping-jacks': 'Hampelmann', squats: 'Kniebeuge', 'push-ups': 'Liegestütz', 'reverse-crunches': 'Umgekehrter Crunch', 'glute-bridge': 'Beckenheben', 'reverse-lunges': 'Ausfallschritt rückwärts', 'superman-rows': 'Superman-Rudern', plank: 'Unterarmstütz', 'high-knees': 'Kniehebelauf', 'hip-hinge': 'Good Morning', 'push-up-rotation': 'Liegestütz mit Rotation', 'side-plank': 'Seitstütz' };
+  const V3_SIDE = { 'Side Plank links': 'Seitstütz links', 'Side Plank rechts': 'Seitstütz rechts' };
+  const V3_VAR = {
+    'jumping-jacks': { 'Jumping Jacks': 'Hampelmann', 'Squat Jacks (Jacks mit Hocke)': 'Hampelmann mit Hocke' },
+    'push-ups': { Liegestütze: 'Liegestütz', 'Archer-Liegestütze': 'Bogen-Liegestütz' },
+    'reverse-crunches': { 'Reverse Crunches': 'Umgekehrter Crunch', 'Reverse Crunches langsam, Beine gestreckt': 'Umgekehrter Crunch langsam, Beine gestreckt' },
+    'glute-bridge': { 'Glute Bridge': 'Beckenheben', 'Glute Bridge, 2 s Halten oben': 'Beckenheben, 2 s Halten oben', 'Einbeinige Glute Bridge': 'Einbeiniges Beckenheben' },
+    'reverse-lunges': { 'Reverse Lunge': 'Ausfallschritt rückwärts', 'Reverse Lunge, 3 s Absenken': 'Ausfallschritt rückwärts, 3 s Absenken' },
+    plank: { 'Plank mit Beinheben': 'Unterarmstütz mit Beinheben' },
+    'hip-hinge': { 'Good Morning (Hip Hinge)': 'Good Morning' },
+  };
+  const V3_KEEP = ['glute-bridge', 'hip-hinge']; // diese zwei behalten alle drei Stufen, bei den anderen zehn fällt die erleichterte Stufe weg
+  const v3s = (id, s) => V3_KEEP.includes(id) ? Math.min(2, Math.max(0, s)) : Math.min(1, Math.max(0, s - 1));
+  const v3seg = (g) => { const id = g.exerciseId; return { ...g, ex: id ? (V3_SIDE[g.ex] || V3_NAME[id]) : g.ex, variant: (id && V3_VAR[id] && V3_VAR[id][g.variant]) || g.variant }; };
   const canon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === 'object' && !Array.isArray(v)) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v);
   const dump = (page) => page.evaluate(() => new Promise((res, rej) => {
     const r = indexedDB.open('fit30');
@@ -449,8 +465,8 @@ if (browser) {
     };
     r.onerror = () => rej(r.error);
   }));
-  const seedV1 = (page, fx) => page.evaluate((fx) => new Promise((res, rej) => {
-    const r = indexedDB.open('fit30', 1);
+  const seedDb = (page, fx, ver = 1) => page.evaluate((fx, ver) => new Promise((res, rej) => {
+    const r = indexedDB.open('fit30', ver);
     r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('hist', { keyPath: 'id', autoIncrement: true }); };
     r.onsuccess = () => {
       const d = r.result, t = d.transaction(['kv', 'hist'], 'readwrite');
@@ -459,10 +475,10 @@ if (browser) {
       t.oncomplete = () => { d.close(); res(); }; t.onerror = () => rej(t.error);
     };
     r.onerror = () => rej(r.error);
-  }), fx);
+  }), fx, ver);
   const waitApp = (page) => page.waitForFunction(() => document.getElementById('m') && document.getElementById('m').children.length > 0, { timeout: 8000 });
   // Seite mit Altbestand (Datenbank Version 1) vorbereiten, App noch nicht geladen
-  async function legacyApp(fx = FIX, hook) {
+  async function legacyApp(fx = FIX, hook, ver = 1) {
     const ctx = await browser.createBrowserContext();
     const page = await ctx.newPage();
     const problems = [];
@@ -470,41 +486,44 @@ if (browser) {
     page.on('dialog', (d) => d.accept());
     await page.emulateTimezone('Europe/Berlin');
     await page.goto(URL_BASE + 'manifest.json', { waitUntil: 'load' }); // gleiche Herkunft, ohne die App zu starten
-    await seedV1(page, fx);
+    await seedDb(page, fx, ver);
     if (hook) await page.evaluateOnNewDocument(hook);
     return { ctx, page, problems, open: async () => { await page.goto(URL_BASE + 'index.html', { waitUntil: 'load' }); await waitApp(page); } };
   }
 
-  await test('B15', 'Migration: Altbestand (Version 1) wird vollständig auf Version 2 übernommen', async () => {
+  await test('B15', 'Migration: Altbestand (Version 1) wird über beide Schritte vollständig auf Version 3 übernommen', async () => {
     const a = await legacyApp();
     try {
       await a.open();
       const d = await dump(a.page);
-      assert(d.version === 2, 'Datenbank-Version ' + d.version);
-      assert(['progress', 'session', 'snd', 'theme', 'legacy1'].every((k) => k in d.kv) && !['level', 'skips', 'prog', 'meta'].some((k) => k in d.kv), 'kv-Schlüssel: ' + Object.keys(d.kv).join(','));
+      assert(d.version === 3, 'Datenbank-Version ' + d.version);
+      assert(['progress', 'session', 'snd', 'theme', 'legacy1', 'legacy2'].every((k) => k in d.kv) && !['level', 'skips', 'prog', 'meta'].some((k) => k in d.kv), 'kv-Schlüssel: ' + Object.keys(d.kv).join(','));
       assert(d.kv.snd === false && d.kv.theme === 'dark', 'Ton/Design nicht übernommen');
-      // Fortschritt
+      // Fortschritt (Variantenindex nach Version 3 verschoben, eine Runde)
       const p = d.kv.progress.fit30, m = FIX.kv.meta;
-      assert(p.level === 'F' && p.stage === m.stage && p.ptr === m.ptr && p.rc === (m.rc || 0), 'Stufe/Zeiger/Zähler: ' + JSON.stringify(p));
-      const exp = {}; V1_IDS.forEach((id, i) => { exp[id] = { s: FIX.kv.prog[i].s, w: FIX.kv.prog[i].w, pain: !!FIX.kv.prog[i].pain }; });
+      assert(p.level === 'F' && p.stage === m.stage && p.ptr === m.ptr && p.rc === (m.rc || 0) && p.r === 1 && p.ru === 0, 'Stufe/Zeiger/Zähler/Runden: ' + JSON.stringify(p));
+      const exp = {}; V1_IDS.forEach((id, i) => { exp[id] = { s: v3s(id, FIX.kv.prog[i].s), w: FIX.kv.prog[i].w, pain: !!FIX.kv.prog[i].pain }; });
       assert(canon(p.ex) === canon(exp), 'Dauer/Variante je Übung weichen ab:\n' + canon(p.ex) + '\n' + canon(exp));
-      // Verlauf: alte Felder unverändert, neue Felder ergänzt
+      // Verlauf: alte Felder unverändert, neue Felder ergänzt, Namen und Variantentexte über die Übungs-ID erneuert
       assert(d.hist.length === FIX.hist.length, 'Verlauf: ' + d.hist.length + ' statt ' + FIX.hist.length);
       FIX.hist.forEach((o, i) => {
-        const want = { ...o, programId: 'fit30', sessionId: 'fit30-ganzkoerper', count: 13, segments: o.segments.map((s) => ({ ...s, exerciseId: V1_NAMES[s.ex] || null })) };
+        const want = { ...o, programId: 'fit30', sessionId: 'fit30-ganzkoerper', count: 13, rounds: 1, segments: o.segments.map((s) => v3seg({ ...s, exerciseId: V1_NAMES[s.ex] || null })) };
         if (o.fb) want.fb = { ...o.fb, pe: o.fb.pe == null ? null : V1_IDS[o.fb.pe] };
         assert(canon(d.hist[i]) === canon(want), `Verlaufseintrag ${o.id} (${o.status}) weicht ab:\n${canon(d.hist[i])}\n${canon(want)}`);
       });
       assert(d.hist.find((h) => h.fb && h.fb.pe).fb.pe === 'reverse-crunches', 'Schmerz-Übung (alte Nummer 3) nicht auf reverse-crunches abgebildet');
-      // unterbrochene Einheit
+      // unterbrochene Einheit (bleibt Format 3, Namen neu)
       const s = d.kv.session, o = FIX.kv.session;
       assert(s.v === 3 && s.si === o.si && s.remain === o.remain && s.act === o.act && s.day === o.day && s.segs.length === 25 && s.log.length === o.log.length, 'Einheit: ' + JSON.stringify({ v: s.v, si: s.si, n: s.segs.length }));
       assert(s.segs.every((g, i) => g.t === o.segs[i].t && g.d === o.segs[i].d && g.k === o.segs[i].e), 'Abschnitte (Art/Dauer/Nummer) weichen ab');
       assert(s.segs.filter((g) => g.t === 'w').every((g) => g.ex === V1_IDS[Math.min(g.k, 11)] && g.sd === (g.k === 11 ? 0 : g.k === 12 ? 1 : -1)), 'Übungs-IDs/Seiten der Abschnitte');
-      assert(s.log.every((l, i) => l.ex === o.log[i].ex && l.exerciseId === V1_NAMES[l.ex]), 'Protokoll der Einheit');
-      // Sicherheitskopie
+      assert(s.segs.filter((g) => g.t === 'w').every((g) => g.n === (g.sd === 0 ? 'Seitstütz links' : g.sd === 1 ? 'Seitstütz rechts' : V3_NAME[g.ex])), 'Namen der Abschnitte: ' + s.segs.filter((g) => g.t === 'w').map((g) => g.n).join(', '));
+      assert(s.log.every((l, i) => l.exerciseId === V1_NAMES[o.log[i].ex] && canon(l) === canon(v3seg({ ...o.log[i], exerciseId: V1_NAMES[o.log[i].ex] }))), 'Protokoll der Einheit');
+      // Sicherheitskopien
       const L = d.kv.legacy1;
       assert(canon(L.prog) === canon(FIX.kv.prog) && canon(L.meta) === canon(FIX.kv.meta) && canon(L.session) === canon(FIX.kv.session), 'legacy1 enthält nicht die Alt-Werte');
+      const L2 = d.kv.legacy2;
+      assert(L2.progress.fit30.ex.squats.s === FIX.kv.prog[1].s && L2.hist.length === FIX.hist.length && L2.hist[0].segments[0].ex === FIX.hist[0].segments[0].ex && L2.session.v === 3, 'legacy2 enthält nicht den Stand von Version 2');
       return `${d.hist.length} Einträge, Stufe ${p.stage}, Einheit bei Abschnitt ${s.si + 1}`;
     } finally { await a.ctx.close(); }
   });
@@ -524,12 +543,14 @@ if (browser) {
       assert(canon(await dump(a.page)) === before, 'zweiter Start hat Daten verändert');
       // Einheit fortsetzen und beenden
       const r = await a.page.evaluate(async () => {
-        go('home'); resumeUI(); const si0 = S.si;
+        let o_ui;
+        go('home'); resumeUI(); const si0 = S.si; o_ui = { nm: document.getElementById('nm').textContent, vr: document.getElementById('vr').textContent, rnd: document.getElementById('rnd').textContent, pos: document.getElementById('pos').textContent };
         while (S) { S.remain = 0; advance(true); await new Promise((r) => setTimeout(r, 0)); }
         await new Promise((r) => setTimeout(r, 600));
         const h = await hAll(); const x = h[h.length - 1];
-        return { si0, n: h.length, status: x.status, total: x.total, pid: x.programId, count: x.count, ids: x.segments.every((s) => s.exerciseId), done: x.segments.filter((s) => s.done).length };
+        return { ui: o_ui, si0, n: h.length, status: x.status, total: x.total, pid: x.programId, count: x.count, ids: x.segments.every((s) => s.exerciseId), done: x.segments.filter((s) => s.done).length };
       });
+      assert(r.ui.nm === 'Pause' && r.ui.vr === 'Gleich: Ausfallschritt rückwärts' && r.ui.rnd === 'Runde 1 von 1' && r.ui.pos === 'Pause nach Abschnitt 5', 'laufende Einheit (Version 3 ohne Runden): ' + JSON.stringify(r.ui));
       assert(r.si0 === 9 && r.n === FIX.hist.length + 1 && r.status === 'done' && r.total >= 300 && r.pid === 'fit30' && r.count === 13 && r.ids && r.done === 13, 'fortgesetzte Einheit: ' + JSON.stringify(r));
       return `fortgesetzt ab Abschnitt ${r.si0 + 1}, Dauer ${r.total} s`;
     } finally { await a.ctx.close(); }
@@ -585,7 +606,7 @@ if (browser) {
         chk(uniq(EXERCISES.map((x) => x.id)) && uniq(SESSIONS.map((x) => x.id)) && uniq(PROGRAMS.map((x) => x.id)), 'IDs nicht eindeutig');
         for (const x of EXERCISES) {
           chk(/^[a-z0-9-]+$/.test(x.id), x.id + ': ID-Form'); chk(x.name && x.type === 'zeit', x.id + ': Name/Typ');
-          chk(Array.isArray(x.variants) && x.variants.length >= 1 && x.variants.every((v) => typeof v === 'string' && v), x.id + ': Varianten');
+          chk(Array.isArray(x.variants) && x.variants.length >= 2 && uniq(x.variants) && x.variants.every((v) => typeof v === 'string' && v), x.id + ': Varianten (mindestens 2, verschieden)');
           chk(Number.isInteger(x.cap) && x.cap > 0, x.id + ': Obergrenze');
           const p = x.pose; chk(p && p.per > 0, x.id + ': Tempo');
           for (const k of ['a', 'b']) chk(p && p[k].length === 22 && p[k].every((v, i) => Number.isFinite(v) && v >= 0 && v <= (i % 2 ? 120 : 200)), `${x.id}: Pose ${k} (22 Zahlen im Bild)`);
@@ -593,22 +614,30 @@ if (browser) {
         }
         for (const se of SESSIONS) for (const it of se.items) { chk(EXI[it.ex], se.id + ': unbekannte Übung ' + it.ex); chk(Number.isInteger(it.pause) && it.pause > 0, se.id + ': Pause ' + it.ex); }
         for (const pr of PROGRAMS) {
-          chk(pr.min > 0 && pr.step > 0, pr.id + ': min/step');
+          chk(pr.min > 0 && pr.step > 0 && pr.base >= pr.min && (pr.base - pr.min) % pr.step === 0, pr.id + ': min/base/step');
+          chk(Number.isInteger(pr.rounds) && pr.rounds >= 1 && pr.roundPause > 0 && pr.r2at > pr.base && (pr.r2at - pr.base) % pr.step === 0, pr.id + ': Runden (rounds/roundPause/r2at)');
+          chk(LV.every((lv) => { const L = pr.levels[lv]; return L && L.r >= 1 && L.r <= pr.rounds && L.w >= pr.min && (L.w - pr.min) % pr.step === 0 && L.s >= 0; }), pr.id + ': Startpunkte der Level');
           chk(pr.days.every((d) => (d.rest === true) !== !!d.session && (!d.session || SEI[d.session])), pr.id + ': Tage (Ruhetag oder gültige Einheit)');
           const used = progExIds(pr), grp = pr.groups.flat();
           chk(uniq(grp) && grp.length === used.length && used.every((id) => grp.includes(id)), pr.id + ': Gruppen müssen jede Übung genau einmal enthalten');
-          for (const id of used) { const e = EXI[id]; chk((e.cap - pr.min) % pr.step === 0 && e.cap - 2 * pr.step >= pr.min, `${pr.id}/${id}: Obergrenze passt nicht zur Schrittweite`); }
+          for (const id of used) { const e = EXI[id]; chk((e.cap - pr.min) % pr.step === 0 && e.cap - 2 * pr.step >= pr.min && e.cap >= pr.r2at, `${pr.id}/${id}: Obergrenze passt nicht zur Schrittweite`); for (const lv of LV) chk(pr.levels[lv].s < 99 && newState(pr, lv).ex[id].s <= e.variants.length - 1, `${pr.id}/${id}: Startvariante ${lv}`); }
           for (const lv of LV) { const s = newState(pr, lv); chk(canon0(Object.keys(s.ex)) === canon0(used), pr.id + ': Startzustand ' + lv); chk(JSON.stringify(normState(pr, s)) === JSON.stringify(s), pr.id + ': normState verändert gültigen Zustand'); }
+          { const g = JSON.parse(JSON.stringify(newState(pr, 'F'))); g.r = 9; g.ru = 5; g.stage = 2; const n = normState(pr, g); chk(n.r === pr.rounds && n.ru === 0, pr.id + ': normState Runden/ru'); const h = JSON.parse(JSON.stringify(newState(pr, 'F'))); h.r = pr.rounds; h.ru = 3; h.stage = 4; const m = normState(pr, h); chk(m.r === pr.rounds && m.ru === (pr.rounds > 1 ? 3 : 0), pr.id + ': normState behält ru'); }
           for (const g of [null, undefined, 5, 'x', [], {}, { ex: 7 }, { level: 'Z', stage: -4, ptr: 99, ex: { plank: { s: 99, w: 'a' } } }]) { try { const s = normState(pr, g); chk(canon0(Object.keys(s.ex)) === canon0(used) && s.ptr < pr.groups.length, pr.id + ': normState ' + JSON.stringify(g)); } catch (e) { bad.push(pr.id + ': normState wirft bei ' + JSON.stringify(g)); } }
         }
         function canon0(x) { return JSON.stringify([...x].sort()); }
         // Plan der Ganzkörper-Einheit
-        st = newState(PR, 'F'); const se = sesOf(1), sg = buildSegs(se), w = sg.filter((x) => x.t === 'w');
-        chk(sg.length === 25 && w.length === 13 && sg.every((x, i) => x.t === (i % 2 ? 'r' : 'w')) && segsDur(sg) === 640, 'Plan: 25 Abschnitte, 13 Übungen, 640 s');
-        chk(w[11].n === 'Side Plank links' && w[12].n === 'Side Plank rechts' && w[11].ex === w[12].ex && w[11].sd === 0 && w[12].sd === 1 && sg[23].d === 20 && sg[24].t === 'w', 'Seitstütz: zwei Seiten, 20 s Pause dazwischen, keine Pause am Ende');
+        st = newState(PR, 'A'); const se = sesOf(1), sg = buildSegs(se), w = sg.filter((x) => x.t === 'w');
+        chk(sg.length === 25 && w.length === 13 && sg.every((x, i) => x.t === (i % 2 ? 'r' : 'w')) && segsDur(sg) === 640 && sg.every((x) => x.rd === 1 && !x.br), 'Plan (Anfänger): 25 Abschnitte, 13 Übungen, 640 s, eine Runde');
+        chk(segsDur(buildSegs(sesOf(1))) === 640 && (st = newState(PR, 'F'), segsDur(buildSegs(sesOf(1)))) === 770, 'Dauer: Anfänger 640 s, Fortgeschritten 770 s');
+        st = newState(PR, 'A'); st.r = 2; const s2 = buildSegs(se);
+        chk(s2.length === 51 && nWork(s2) === 26 && s2[25].br === 1 && s2[25].t === 'r' && s2[25].d === PR.roundPause && s2[25].rd === 1 && s2[26].t === 'w' && s2[26].rd === 2 && s2[26].k === 0 && s2[50].t === 'w' && s2[50].rd === 2 && segsDur(s2) === 1340 && nRounds(s2) === 2, 'Plan mit zwei Runden: 51 Abschnitte, Rundenpause, 1340 s');
+        chk(s2.filter((x) => x.t === 'w').every((x, i) => x.k === i % 13) && s2.filter((x) => x.t === 'r' && !x.br).length === 24, 'Plan mit zwei Runden: Nummer je Runde, 24 gewöhnliche Pausen');
+        st = newState(PR, 'A');
+        chk(w[11].n === 'Seitstütz links' && w[12].n === 'Seitstütz rechts' && w[11].ex === w[12].ex && w[11].sd === 0 && w[12].sd === 1 && sg[23].d === 20 && sg[24].t === 'w', 'Seitstütz: zwei Seiten, 20 s Pause dazwischen, keine Pause am Ende');
         const pl = poseOf(w[11], 'F'), pr2 = poseOf(w[12], 'F');
         chk(pr2.a.every((v, i) => v === (i % 2 ? pl.a[i] : 200 - pl.a[i])), 'rechte Seite ist die gespiegelte linke');
-        chk(poseOf(w[0], 'P').per < poseOf(w[0], 'F').per && poseOf(w[1], 'P').per === poseOf(w[1], 'F').per, 'Profi: nur Jumping Jacks/High Knees schneller');
+        chk(poseOf(w[0], 'P').per < poseOf(w[0], 'F').per && poseOf(w[1], 'P').per === poseOf(w[1], 'F').per, 'Profi: nur Hampelmann/Kniehebelauf schneller');
         chk(PROGRAMS.length >= 1 && ND === 30 && NT === 24 && PR.days.filter((d) => d.rest).map((d) => PR.days.indexOf(d) + 1).join() === '5,9,13,18,22,27', 'Fit30: 30 Tage, 24 Trainingstage, Ruhetage 5, 9, 13, 18, 22, 27');
         return bad;
       });
@@ -624,14 +653,14 @@ if (browser) {
       await a.page.evaluate(() => { fbA(0); fbA(0); fbA(0); });
       await a.page.waitForFunction(() => /Gespeichert/.test(document.getElementById('sh').innerText), { timeout: 5000 });
       const live = await a.page.evaluate(() => ({ st: JSON.parse(JSON.stringify(st)), exp: exportData() }));
-      assert(live.st.stage === 1, 'Stufe nach „Zu leicht + Sauber“: ' + live.st.stage);
-      assert(live.exp.format === 2 && live.exp.progress.fit30.stage === 1 && live.exp.history.length === 1 && live.exp.history[0].programId === 'fit30', 'Export: ' + Object.keys(live.exp).join());
+      assert(live.st.stage === 1 && live.st.r === 2 && live.st.ru === 1, 'Stufe nach „Zu leicht + Sauber“ (Fortgeschritten steht an der Runde 2): ' + JSON.stringify([live.st.stage, live.st.r, live.st.ru]));
+      assert(live.exp.format === 3 && live.exp.progress.fit30.stage === 1 && live.exp.history.length === 1 && live.exp.history[0].programId === 'fit30', 'Export: ' + Object.keys(live.exp).join());
       await a.page.reload({ waitUntil: 'load' }); await waitApp(a.page);
-      const after = await a.page.evaluate(() => ({ st: JSON.parse(JSON.stringify(st)), h: hist.map((x) => ({ pid: x.programId, sid: x.sessionId, count: x.count, ids: x.segments.every((s) => s.exerciseId), ch: x.changes.length > 0, stage: x.stage, status: x.status })) }));
+      const after = await a.page.evaluate(() => ({ st: JSON.parse(JSON.stringify(st)), h: hist.map((x) => ({ pid: x.programId, sid: x.sessionId, count: x.count, ids: x.segments.every((s) => s.exerciseId), rounds: x.rounds, ch: x.changes.length > 0, stage: x.stage, status: x.status })) }));
       assert(canon(after.st) === canon(live.st), 'Fortschritt nach Neustart anders');
-      assert(canon(after.h) === canon([{ pid: 'fit30', sid: 'fit30-ganzkoerper', count: 13, ids: true, ch: true, stage: 1, status: 'done' }]), 'Verlauf: ' + canon(after.h));
+      assert(canon(after.h) === canon([{ pid: 'fit30', sid: 'fit30-ganzkoerper', count: 13, ids: true, rounds: 1, ch: true, stage: 1, status: 'done' }]), 'Verlauf: ' + canon(after.h));
       const d = await dump(a.page);
-      assert(d.version === 2 && !('legacy1' in d.kv) && ['level', 'skips', 'prog', 'meta'].every((k) => !(k in d.kv)), 'Neuinstallation: ' + d.version + ' ' + Object.keys(d.kv).join());
+      assert(d.version === 3 && !('legacy1' in d.kv) && !('legacy2' in d.kv) && ['level', 'skips', 'prog', 'meta'].every((k) => !(k in d.kv)), 'Neuinstallation: ' + d.version + ' ' + Object.keys(d.kv).join());
     } finally { await a.ctx.close(); }
   });
 
@@ -649,12 +678,12 @@ if (browser) {
       a.ctl.accept = true;
       await a.page.evaluate(() => setLv('P')); await sleep(300);
       await a.page.reload({ waitUntil: 'load' }); await waitApp(a.page);
-      const r = await a.page.evaluate(() => ({ level: st.level, stage: st.stage, s: Object.values(st.ex).every((x) => x.s === 2 && x.w === 30) }));
-      assert(r.level === 'P' && r.stage === 0 && r.s, 'nach Neustart: ' + JSON.stringify(r));
+      const r = await a.page.evaluate(() => ({ level: st.level, stage: st.stage, s: Object.values(st.ex).every((x) => x.s === 1 && x.w === 30), rounds: st.r }));
+      assert(r.level === 'P' && r.stage === 0 && r.s && r.rounds === 2, 'nach Neustart: ' + JSON.stringify(r));
     } finally { await a.ctx.close(); }
   });
 
-  await test('B21', 'Migration schlägt fehl: Datenbank bleibt unverändert in Version 1, Hinweis erscheint, nächster Start migriert', async () => {
+  await test('B21', 'Migration schlägt fehl: Datenbank bleibt unverändert in Version 1, Hinweis erscheint, nächster Start migriert über beide Schritte', async () => {
     const hook = () => { const o = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (k === 'progress') throw new Error('Testfehler beim Schreiben'); return o.apply(this, arguments); }; };
     const a = await legacyApp(FIX, hook);
     try {
@@ -669,9 +698,278 @@ if (browser) {
       b.on('pageerror', (e) => a.problems.push(e.message));
       await b.goto(URL_BASE + 'index.html', { waitUntil: 'load' }); await waitApp(b);
       const d2 = await dump(b);
-      assert(d2.version === 2 && d2.kv.progress && d2.hist.length === FIX.hist.length, 'zweiter Versuch: ' + d2.version);
+      assert(d2.version === 3 && d2.kv.progress && d2.kv.legacy1 && d2.kv.legacy2 && d2.hist.length === FIX.hist.length, 'zweiter Versuch: ' + d2.version);
       assert(!/Daten nicht lesbar/.test(await b.evaluate(() => document.getElementById('m').innerText)), 'Hinweis müsste verschwunden sein');
-      return 'v1 unverändert, danach Version 2';
+      return 'v1 unverändert, danach Version 3';
+    } finally { await a.ctx.close(); }
+  });
+
+  // ---------------- Runden, Tagesansicht, Namen, Migration 2 → 3 (Version 1.3.0)
+  const FIX2 = JSON.parse(read('tests/fixtures/v2-daten.json'));
+  // Variantenlisten des Stands von Version 2 (leicht → schwer), unabhängig vom Code der App aufgeschrieben
+  const V2_VARIANTS = {
+    'jumping-jacks': ['Step Jacks', 'Jumping Jacks', 'Squat Jacks (Jacks mit Hocke)'], squats: ['Teilkniebeuge', 'Kniebeuge, volle Tiefe', 'Kniebeuge, 3 s Absenken, 1 s Pause unten'],
+    'push-ups': ['Knie-Liegestütze', 'Liegestütze', 'Archer-Liegestütze'], 'reverse-crunches': ['Kleine Crunches', 'Reverse Crunches', 'Reverse Crunches langsam, Beine gestreckt'],
+    'glute-bridge': ['Glute Bridge', 'Glute Bridge, 2 s Halten oben', 'Einbeinige Glute Bridge'], 'reverse-lunges': ['Reverse Lunge, kleiner Umfang', 'Reverse Lunge', 'Reverse Lunge, 3 s Absenken'],
+    'superman-rows': ['Superman-Halten mit Armheben', 'Superman-Rudern (W-Zug)', 'Superman-Rudern, 2 s Halten'], plank: ['Unterarmstütz auf Knien', 'Unterarmstütz', 'Plank mit Beinheben'],
+    'high-knees': ['Moderates Knieheben', 'Kniehebelauf', 'Schneller Kniehebelauf'], 'hip-hinge': ['Good Morning (Hip Hinge)', 'Good Morning, 3 s Absenken', 'Einbeiniges Kreuzheben'],
+    'push-up-rotation': ['Knie-Liegestütz mit Rotation', 'Liegestütz mit Rotation', 'Rotation mit T-Stütz'], 'side-plank': ['Seitstütz, Knie angewinkelt', 'Seitstütz', 'Seitstütz, oberes Bein angehoben'],
+  };
+  const ENGLISH = /Jumping|Jacks|Squat|Push|Plank|Reverse|Glute|Hip |High Knees|Archer|Side /;
+  // zwei Runden im Training durchspielen: die ersten n Übungen gemacht, der Rest übersprungen; Pausen immer gemacht
+  const play2 = (page, n) => page.evaluate((n) => { let w = 0; while (S) { const g = S.segs[S.si]; if (g.t === 'w') { if (w++ < n) { S.remain = 0; advance(true); } else document.getElementById('bS').click(); } else { S.remain = 0; advance(true); } } }, n);
+  const sheetUp = (page) => page.waitForFunction(() => !S && !document.getElementById('sheet').classList.contains('hide'), { timeout: 8000 });
+
+  await test('B22', 'Steigerung mit Runden: Dauer bis 40 s, zweite Runde bei 30 s, dann bis zur Obergrenze, dann schwerere Variante; Abstieg kehrt um', async () => {
+    const a = await freshApp();
+    try {
+      const r = await a.page.evaluate(() => {
+        const up = { r: 0, t: 0, p: 0 }, down = { r: 2, t: 0, p: 0 }, o = {};
+        const snap = () => JSON.parse(JSON.stringify(st));
+        const ws = () => Object.values(st.ex).map((x) => x.w), ss = () => Object.values(st.ex).map((x) => x.s);
+        const run = (n, x = up) => { let c; for (let i = 0; i < n; i++) c = applyProg(x); return c; };
+        // Anfänger: sechs Schritte bis 40 s, siebter Schritt = zweite Runde
+        st = newState(PR, 'A'); o.start = snap();
+        run(5); o.a5 = { r: st.r, notAll40: !ws().every((w) => w === 40), max: Math.max(...ws()), s0: ss().every((x) => x === 0), stage: st.stage };
+        run(1); o.a6 = { r: st.r, all40: ws().every((w) => w === 40), stage: st.stage };
+        const c7 = run(1); o.a7 = { r: st.r, ru: st.ru, stage: st.stage, all30: ws().every((w) => w === 30), s0: ss().every((x) => x === 0), ch: c7.join('|') };
+        run(9); o.a16 = { r: st.r, stage: st.stage, all45: ws().every((w) => w === 45), s0: ss().every((x) => x === 0) };
+        run(1); o.a17 = { pu: st.ex['push-ups'], pl: st.ex.plank, sq: st.ex.squats, stage: st.stage };
+        // Umkehr: n Schritte hoch, n runter = Ausgangszustand (bis Stufe 16 genau)
+        o.round = [1, 6, 7, 8, 12, 16].map((n) => { st = newState(PR, 'A'); const b = JSON.stringify(st); run(n); run(n, down); return [n, JSON.stringify(st) === b]; }).filter((x) => !x[1]).map((x) => x[0]);
+        st = newState(PR, 'A'); run(7); const cd = run(1, down); o.d7 = { r: st.r, ru: st.ru, stage: st.stage, all40: ws().every((w) => w === 40), ch: cd.join('|') };
+        run(1); o.d7b = { r: st.r, stage: st.stage, all30: ws().every((w) => w === 30) };
+        // Fortgeschritten steht an der zweiten Runde, Profi hat sie schon
+        st = newState(PR, 'F'); o.f0 = { r: st.r, all40: ws().every((w) => w === 40), s0: ss().every((x) => x === 0) };
+        run(1); o.f1 = { r: st.r, ru: st.ru, stage: st.stage, all30: ws().every((w) => w === 30) };
+        st = newState(PR, 'F'); run(1, down); o.fdown = { stage: st.stage, r: st.r };
+        st = newState(PR, 'P'); o.p0 = { r: st.r, ru: st.ru, s1: ss().every((x) => x === 1), all30: ws().every((w) => w === 30) };
+        // Länge der Leiter und: eine Stufe zählt nur, wenn sich etwas ändert (Dauer, Variante oder Runden)
+        o.max = {};
+        for (const lv of ['A', 'F', 'P']) {
+          st = newState(PR, lv); let bad = 0, last = '';
+          for (let i = 0; i < 80; i++) { const b = JSON.stringify([st.r, st.ex]), s0 = st.stage, c = applyProg(up); if ((JSON.stringify([st.r, st.ex]) !== b) !== (st.stage > s0)) bad++; last = c[0]; }
+          o.max[lv] = { stage: st.stage, bad, last, r: st.r, final: ws().every((w, i) => w === Object.values(EXI)[i].cap) };
+        }
+        // Sitzungen bis zur zweiten Runde (Anfänger)
+        const n2 = (x) => { st = newState(PR, 'A'); let n = 0; while (st.r < 2 && n < 99) { applyProg(x); n++; } return n; };
+        o.sess = { leicht: n2({ r: 0, t: 0, p: 0 }), richtig: n2({ r: 1, t: 0, p: 0 }) };
+        // Schmerz hält die Stufe
+        st = newState(PR, 'F'); const cp = applyProg({ r: 0, t: 0, p: 1, pe: 'plank' }); o.pain = { stage: st.stage, r: st.r, msg: cp[0] };
+        return o;
+      });
+      assert(r.start.r === 1 && r.start.ru === 0 && Object.values(r.start.ex).every((x) => x.s === 0 && x.w === 30), 'Anfänger startet mit Variante 1, 30 s, einer Runde');
+      assert(r.a5.r === 1 && r.a5.notAll40 && r.a5.max === 40 && r.a5.s0 && r.a5.stage === 5, 'nach 5 Schritten: ' + JSON.stringify(r.a5));
+      assert(r.a6.r === 1 && r.a6.all40 && r.a6.stage === 6, 'nach 6 Schritten sind alle bei 40 s, noch eine Runde: ' + JSON.stringify(r.a6));
+      assert(r.a7.r === 2 && r.a7.ru === 7 && r.a7.stage === 7 && r.a7.all30 && r.a7.s0 && /Neue Stufe: 2 Runden, je Übung 30 s/.test(r.a7.ch), '7. Schritt = zweite Runde, Dauer zurück auf 30 s: ' + JSON.stringify(r.a7));
+      assert(r.a16.r === 2 && r.a16.stage === 16 && r.a16.all45 && r.a16.s0, 'Stufe 16: alle bei 45 s, noch keine schwerere Variante: ' + JSON.stringify(r.a16));
+      assert(canon(r.a17.pu) === canon({ s: 1, w: 30, pain: false }) && r.a17.pl.s === 0 && r.a17.pl.w === 50 && r.a17.sq.w === 45 && r.a17.stage === 17, 'Stufe 17: Liegestütz auf schwerere Variante mit 30 s, Unterarmstütz geht bis 60 s weiter: ' + JSON.stringify(r.a17));
+      assert(!r.round.length, 'Auf- und Abstieg heben sich nicht auf bei n = ' + r.round.join(','));
+      assert(r.d7.r === 1 && r.d7.ru === 0 && r.d7.stage === 6 && r.d7.all40 && /Zurück auf 1 Runde, je Übung 40 s/.test(r.d7.ch) && r.d7b.r === 2 && r.d7b.stage === 7 && r.d7b.all30, 'Abstieg von der zweiten Runde: ' + JSON.stringify([r.d7, r.d7b]));
+      assert(r.f0.r === 1 && r.f0.all40 && r.f0.s0 && r.f1.r === 2 && r.f1.ru === 1 && r.f1.stage === 1 && r.f1.all30 && r.fdown.stage === 0 && r.fdown.r === 1, 'Fortgeschritten: ' + JSON.stringify([r.f0, r.f1, r.fdown]));
+      assert(r.p0.r === 2 && r.p0.ru === 0 && r.p0.s1 && r.p0.all30, 'Profi startet mit schwererer Variante, 30 s, zwei Runden: ' + JSON.stringify(r.p0));
+      for (const lv of ['A', 'F', 'P']) assert(r.max[lv].bad === 0 && r.max[lv].r === 2 && /Höchste Stufe erreicht/.test(r.max[lv].last), `Level ${lv}: ` + JSON.stringify(r.max[lv]));
+      assert(r.max.A.stage === 44 && r.max.F.stage === 38 && r.max.P.stage === 19, 'Länge der Leiter (A/F/P): ' + [r.max.A.stage, r.max.F.stage, r.max.P.stage].join('/'));
+      assert(r.sess.leicht === 7 && r.sess.richtig === 14, 'Einheiten bis zur zweiten Runde: ' + JSON.stringify(r.sess));
+      assert(r.pain.stage === 0 && r.pain.r === 1 && /Unterarmstütz/.test(r.pain.msg), 'Schmerz: ' + JSON.stringify(r.pain));
+      return `zweite Runde nach 7 (zu leicht) bzw. 14 (richtig) Einheiten; Leiter A/F/P = ${r.max.A.stage}/${r.max.F.stage}/${r.max.P.stage} Stufen`;
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B23', 'Einheit mit zwei Runden: Abschnitte, Anzeige, 50-%-Regel über beide Runden, Verlauf, Wiederaufnahme', async () => {
+    const mk = async () => { const a = await freshApp(); await a.page.evaluate(() => { st = progress[PR.id] = newState(PR, 'A'); st.r = 2; st.ru = 1; st.stage = 1; render(); }); return a; };
+    let a = await mk();
+    try {
+      const home = await a.page.evaluate(() => document.getElementById('m').innerText);
+      assert(/22:20 Min · 13 Übungen · 2 Runden/.test(home), 'Startseite: ' + home.replace(/\n+/g, ' | '));
+      const r = await a.page.evaluate(async () => {
+        await startWorkout(1);
+        const ui = (si) => { S.si = si; draw(); return { pos: $('pos').textContent, rnd: $('rnd').textContent, nm: $('nm').textContent, vr: $('vr').textContent, nx: $('nx').textContent, rem: $('rem').textContent }; };
+        const o = { v: S.v, n: S.segs.length, w: nWork(S.segs), dur: segsDur(S.segs) };
+        o.u0 = ui(0); o.u24 = ui(24); o.u25 = ui(25); o.u26 = ui(26); o.u50 = ui(50);
+        return o;
+      });
+      assert(r.v === 4 && r.n === 51 && r.w === 26 && r.dur === 1340, 'Einheit: ' + JSON.stringify([r.v, r.n, r.w, r.dur]));
+      assert(r.u0.pos === 'Abschnitt 1 von 13' && r.u0.rnd === 'Runde 1 von 2' && r.u0.nm === 'Hampelmann' && r.u0.rem === 'Gesamt noch 22:20', 'Anfang: ' + JSON.stringify(r.u0));
+      assert(r.u24.pos === 'Abschnitt 13 von 13' && r.u24.rnd === 'Runde 1 von 2' && r.u24.nm === 'Seitstütz rechts' && r.u24.nx === 'Nächste: Hampelmann · 30\u00a0s', 'Ende der ersten Runde: ' + JSON.stringify(r.u24));
+      assert(r.u25.pos === 'Pause nach Runde 1' && r.u25.rnd === 'Runde 1 von 2' && r.u25.nm === 'Pause' && r.u25.vr === 'Gleich: Hampelmann', 'Rundenpause: ' + JSON.stringify(r.u25));
+      assert(r.u26.pos === 'Abschnitt 1 von 13' && r.u26.rnd === 'Runde 2 von 2' && r.u50.pos === 'Abschnitt 13 von 13' && r.u50.rnd === 'Runde 2 von 2' && r.u50.nx === 'Letzte Übung', 'zweite Runde: ' + JSON.stringify([r.u26, r.u50]));
+      // Wiederaufnahme mitten in der zweiten Runde
+      await a.page.evaluate(() => { S.si = 30; S.remain = 12000; S.run = false; persist(); });
+      await sleep(300);
+      await a.page.reload({ waitUntil: 'load' }); await waitApp(a.page);
+      const rs = await a.page.evaluate(() => { resumeUI(); return { v: S.v, pos: $('pos').textContent, rnd: $('rnd').textContent, nm: $('nm').textContent }; });
+      assert(rs.v === 4 && rs.rnd === 'Runde 2 von 2' && rs.pos === 'Abschnitt 3 von 13' && rs.nm === 'Liegestütz', 'Wiederaufnahme: ' + JSON.stringify(rs));
+    } finally { await a.ctx.close(); }
+    // genau die erste Runde gemacht = 13 von 26: zählt nicht
+    a = await mk();
+    try {
+      await a.page.evaluate(async () => { await startWorkout(1); });
+      await play2(a.page, 13); await sheetUp(a.page);
+      const x = await a.page.evaluate(async () => { const h = await hAll(), e = h.at(-1); return { status: e.status, rounds: e.rounds, count: e.count, n: e.segments.length, nd: e.segments.filter((s) => s.done).length, day1: doneDays().has(1), sheet: $('sh').innerText }; });
+      assert(x.status === 'partial' && x.rounds === 2 && x.count === 26 && x.n === 26 && x.nd === 13 && !x.day1, '13 von 26: ' + JSON.stringify(x));
+      assert(/13 von 26 Übungen gemacht/.test(x.sheet) && /mindestens 14/.test(x.sheet), 'Hinweis: ' + x.sheet.replace(/\n+/g, ' | '));
+    } finally { await a.ctx.close(); }
+    // 14 von 26: zählt
+    a = await mk();
+    try {
+      await a.page.evaluate(async () => { await startWorkout(1); });
+      await play2(a.page, 14); await sheetUp(a.page);
+      const x = await a.page.evaluate(async () => { const h = await hAll(), e = h.at(-1); go('his'); return { status: e.status, rounds: e.rounds, count: e.count, day1: doneDays().has(1), sheet: $('sh').innerText, his: $('m').innerText }; });
+      assert(x.status === 'done' && x.rounds === 2 && x.count === 26 && x.day1 && /Einheit geschafft/.test(x.sheet), '14 von 26: ' + JSON.stringify(x));
+      assert(/14\/26 Übungen · 2 Runden/.test(x.his), 'Verlauf: ' + x.his.replace(/\n+/g, ' | '));
+      return '13/26 zählt nicht, 14/26 zählt';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B24', 'Tagesansicht: absolvierte Tage zeigen die damals trainierte Belastung, kommende Tage den Plan mit dem heutigen Stand; Texte werden maskiert', async () => {
+    const a = await freshApp();
+    try {
+      await playWorkout(a.page, W(12));                                  // Tag 1, Fortgeschritten: 40 s, die letzte Übung ausgelassen
+      await a.page.evaluate(() => { fbA(0); fbA(0); fbA(0); });
+      await a.page.waitForFunction(() => /Gespeichert/.test(document.getElementById('sh').innerText), { timeout: 5000 });
+      const now = await a.page.evaluate(() => ({ r: st.r, w: Object.values(st.ex).every((x) => x.w === 30) }));
+      assert(now.r === 2 && now.w, 'Der Stand hat sich geändert (zwei Runden, 30 s): ' + JSON.stringify(now));
+      const d1 = await a.page.evaluate(() => { closeSh(); dayInfo(1); return $('sh').innerText; });
+      assert(/Absolviert am/.test(d1) && /Hampelmann/.test(d1) && /Seitstütz links/.test(d1) && /Seitstütz rechts/.test(d1) && /ausgelassen/.test(d1) && /12 von 13 Übungen/.test(d1) && /Status: absolviert/.test(d1), 'Tag 1: ' + d1.replace(/\n+/g, ' | '));
+      assert((d1.match(/40 s/g) || []).length === 12 && !/30 s/.test(d1) && !/Runde/.test(d1), 'Tag 1 zeigt die damals trainierten 40 s, nicht den heutigen Stand: ' + d1.replace(/\n+/g, ' | '));
+      const d2 = await a.page.evaluate(() => { closeSh(); dayInfo(2); return $('sh').innerText; });
+      assert(/2 Runden · 60 s Pause zwischen den Runden/.test(d2) && /Status: geplant/.test(d2) && (d2.match(/30 s/g) || []).length === 13 && /Gesamt 22:20/.test(d2) && !/absolviert/.test(d2.replace(/Bereits absolviert/, '')), 'Tag 2 (Plan): ' + d2.replace(/\n+/g, ' | '));
+      // Tag 2 mit zwei Runden trainieren (den Tag 1 auf gestern setzen, damit trainiert werden darf)
+      await a.page.evaluate(async () => { const h = await hAll(), x = h[0], t = new Date(); t.setDate(t.getDate() - 1); x.date = t.toISOString(); await tx('hist', 'readwrite', (s) => s.put(x)); hist = await hAll(); closeSh(); render(); await startWorkout(2); });
+      await play2(a.page, 26); await sheetUp(a.page);
+      const d2b = await a.page.evaluate(() => { closeSh(); dayInfo(2); return $('sh').innerText; });
+      assert(/Runde 1/.test(d2b) && /Runde 2/.test(d2b) && /26 von 26 Übungen in 2 Runden/.test(d2b) && (d2b.match(/30 s/g) || []).length === 26, 'Tag 2 (trainiert, zwei Runden): ' + d2b.replace(/\n+/g, ' | '));
+      // Maskierung: ein Verlaufstext mit Markup darf kein Element erzeugen
+      const xss = await a.page.evaluate(async () => { const h = await hAll(), x = h[0]; x.segments[0].ex = '<img src=x id="boese">'; x.segments[0].variant = '<b id="boese2">x</b>'; await tx('hist', 'readwrite', (s) => s.put(x)); hist = await hAll(); closeSh(); dayInfo(1); return { img: !!document.getElementById('boese'), b: !!document.getElementById('boese2'), txt: $('sh').innerText }; });
+      assert(!xss.img && !xss.b && /<img src=x/.test(xss.txt), 'Verlaufstext wurde nicht maskiert');
+      return 'Tag 1 (40 s), Tag 2 (Plan, dann zwei Runden), Maskierung';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B25', 'Migration: Altbestand (Version 2) wird auf Version 3 übernommen (Namen, Varianten, Runden); Anzeige; laufende Einheit; zweiter Start ändert nichts', async () => {
+    const a = await legacyApp(FIX2, undefined, 2);
+    try {
+      await a.open();
+      const d = await dump(a.page);
+      assert(d.version === 3 && ['progress', 'session', 'snd', 'theme', 'legacy2'].every((k) => k in d.kv) && !('legacy1' in d.kv), 'Datenbank: ' + d.version + ' ' + Object.keys(d.kv).join());
+      assert(d.kv.snd === false && d.kv.theme === 'dark', 'Ton/Design nicht übernommen');
+      const p = d.kv.progress.fit30, o = FIX2.kv.progress.fit30;
+      assert(p.level === o.level && p.stage === o.stage && p.ptr === o.ptr && p.rc === o.rc && p.r === 1 && p.ru === 0, 'Stufe/Zeiger/Zähler/Runden: ' + JSON.stringify(p));
+      const exp = {}; V1_IDS.forEach((id) => { exp[id] = { s: v3s(id, o.ex[id].s), w: o.ex[id].w, pain: o.ex[id].pain }; });
+      assert(canon(p.ex) === canon(exp), 'Dauer/Variante je Übung weichen ab:\n' + canon(p.ex) + '\n' + canon(exp));
+      assert(d.hist.length === FIX2.hist.length, 'Verlauf: ' + d.hist.length);
+      FIX2.hist.forEach((h, i) => { const want = { ...h, rounds: 1, segments: h.segments.map(v3seg) }; assert(canon(d.hist[i]) === canon(want), `Verlaufseintrag ${h.id} (${h.status}, Tag ${h.day}) weicht ab:\n${canon(d.hist[i])}\n${canon(want)}`); });
+      assert(d.hist.some((h) => h.fb && h.fb.pe === 'push-ups') && d.hist.every((h) => h.segments.every((g) => g.exerciseId)), 'Schmerz-Übung oder Übungs-IDs verändert');
+      const s = d.kv.session, q = FIX2.kv.session;
+      assert(s.v === 3 && s.si === q.si && s.remain === q.remain && s.act === q.act && s.day === q.day && s.segs.length === q.segs.length && s.log.length === q.log.length, 'Einheit: ' + JSON.stringify({ v: s.v, si: s.si, n: s.segs.length }));
+      assert(s.segs.filter((g) => g.t === 'w').every((g) => g.n === (g.sd === 0 ? 'Seitstütz links' : g.sd === 1 ? 'Seitstütz rechts' : V3_NAME[g.ex])) && s.segs.every((g, i) => g.d === q.segs[i].d && g.ex === q.segs[i].ex), 'Namen/Dauer der Abschnitte');
+      assert(s.log.every((l, i) => canon(l) === canon(v3seg(q.log[i]))), 'Protokoll der Einheit');
+      const L = d.kv.legacy2;
+      assert(canon(L.progress) === canon(FIX2.kv.progress) && canon(L.hist) === canon(FIX2.hist) && canon(L.session) === canon(FIX2.kv.session), 'legacy2 enthält nicht den Stand von Version 2');
+      // Anzeige
+      const home = await a.page.evaluate(() => ({ h1: document.querySelector('#m h1').textContent, txt: document.getElementById('m').innerText }));
+      assert(/Tag \d+ von 30/.test(home.h1) && /Unterbrochenes Training/.test(home.txt) && /Min · 13 Übungen · 1 Runde/.test(home.txt), 'Startseite: ' + home.txt.replace(/\n+/g, ' | '));
+      const days = await a.page.evaluate(() => { const o = {}; for (const d of [1, 2, 3, 4, 6, 7, 8]) { closeSh(); dayInfo(d); o[d] = $('sh').innerText; } closeSh(); return o; });
+      assert(/Step Jacks/.test(days[1]) && /Hampelmann/.test(days[1]) && /Knie-Liegestütze/.test(days[1]), 'Tag 1 (Anfänger): entfallene Varianten bleiben stehen, wie trainiert: ' + days[1].replace(/\n+/g, ' | '));
+      for (const dn of [2, 3, 4, 6, 7, 8]) assert(!ENGLISH.test(days[dn]) && /Liegestütz/.test(days[dn]) && /Seitstütz links/.test(days[dn]), `Tag ${dn}: alte englische Namen im Verlauf: ` + days[dn].replace(/\n+/g, ' | '));
+      assert(/Bogen-Liegestütz/.test(days[7] + days[8]) && /Hampelmann mit Hocke/.test(days[7] + days[8]), 'umbenannte schwere Varianten im Verlauf');
+      // zweiter Start ändert nichts
+      const before = canon(await dump(a.page));
+      await a.page.reload({ waitUntil: 'load' }); await waitApp(a.page);
+      assert(canon(await dump(a.page)) === before, 'zweiter Start hat Daten verändert');
+      // unterbrochene Einheit fortsetzen und beenden
+      const r = await a.page.evaluate(async () => {
+        go('home'); resumeUI(); const si0 = S.si, nm = $('nm').textContent;
+        while (S) { S.remain = 0; advance(true); await new Promise((r) => setTimeout(r, 0)); }
+        await new Promise((r) => setTimeout(r, 600));
+        const h = await hAll(), x = h[h.length - 1];
+        return { si0, nm, n: h.length, status: x.status, rounds: x.rounds, count: x.count, names: x.segments.map((g) => g.ex), vars: x.segments.map((g) => [g.exerciseId, g.variant]), okVar: x.segments.every((g) => EXI[g.exerciseId].variants.includes(g.variant)) };
+      });
+      assert(r.si0 === q.si && r.n === FIX2.hist.length + 1 && r.status === 'done' && r.rounds === 1 && r.count === 13, 'fortgesetzte Einheit: ' + JSON.stringify(r));
+      assert(r.names.every((n, i) => n === (i === 11 ? 'Seitstütz links' : i === 12 ? 'Seitstütz rechts' : V3_NAME[V1_IDS[i]])) && r.okVar, 'Namen/Varianten der fortgesetzten Einheit: ' + JSON.stringify(r.vars));
+      return `${d.hist.length} Einträge, Stufe ${p.stage}, Einheit bei Abschnitt ${s.si + 1}`;
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B26', 'Migration 2 → 3 schlägt fehl: Datenbank bleibt unverändert in Version 2, Hinweis erscheint, nächster Start migriert', async () => {
+    const hook = () => { const o = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (v, k) { if (k === 'progress') throw new Error('Testfehler beim Schreiben'); return o.apply(this, arguments); }; };
+    const a = await legacyApp(FIX2, hook, 2);
+    try {
+      await a.open();
+      const txt = await a.page.evaluate(() => document.getElementById('m').innerText);
+      assert(/Daten nicht lesbar/.test(txt) && /nichts gelöscht/.test(txt), 'Hinweis fehlt: ' + txt.replace(/\n+/g, ' | '));
+      const d = await dump(a.page);
+      assert(d.version === 2, 'Datenbank hätte in Version 2 bleiben müssen: ' + d.version);
+      assert(canon(d.kv) === canon(FIX2.kv) && canon(d.hist) === canon(FIX2.hist), 'Bestand wurde verändert');
+      assert(!a.problems.length, a.problems.join(' | '));
+      const b = await a.ctx.newPage();
+      b.on('pageerror', (e) => a.problems.push(e.message));
+      await b.goto(URL_BASE + 'index.html', { waitUntil: 'load' }); await waitApp(b);
+      const d2 = await dump(b);
+      assert(d2.version === 3 && d2.kv.progress.fit30.r === 1 && d2.kv.legacy2 && d2.hist.length === FIX2.hist.length, 'zweiter Versuch: ' + d2.version);
+      assert(!/Daten nicht lesbar/.test(await b.evaluate(() => document.getElementById('m').innerText)), 'Hinweis müsste verschwunden sein');
+      return 'v2 unverändert, danach Version 3';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B27', 'Migration 2 → 3: Tabellen stimmen mit dem Datenmodell überein; Sonderfälle (leer, ungültige Werte, beschädigte Einheit, unbekannte Übungen)', async () => {
+    const a = await freshApp();
+    try {
+      // Tabellen gegen das Datenmodell: jede frühere Stufe wird auf die richtige neue Stufe abgebildet
+      const model = await a.page.evaluate(() => Object.fromEntries(EXERCISES.map((x) => [x.id, x.variants])));
+      const bad = [];
+      for (const id of V1_IDS) {
+        const old = V2_VARIANTS[id], now = model[id], first = V3_KEEP.includes(id) ? 0 : 1;
+        if (now.length !== old.length - first) bad.push(id + ': Anzahl der Stufen');
+        for (let j = first; j < old.length; j++) if (((V3_VAR[id] || {})[old[j]] || old[j]) !== now[j - first]) bad.push(`${id}: ${old[j]} → ${((V3_VAR[id] || {})[old[j]] || old[j])}, im Datenmodell ${now[j - first]}`);
+      }
+      assert(!bad.length, bad.join(' | '));
+      const r = await a.page.evaluate((V2) => {
+        const o = {}, ex = (s) => Object.fromEntries(Object.keys(V2).map((id) => [id, { s, w: 35, pain: id === 'plank' }]));
+        o.leer = migrateV2({ kv: {}, hist: [] });
+        o.stufen = [0, 1, 2, 9, -2, 'x', null].map((s) => migrateV2({ kv: { progress: { fit30: { level: 'P', stage: 4, ptr: 2, rc: 1, ex: ex(s) } } }, hist: [] }).set.progress.fit30);
+        o.kaputt = migrateV2({ kv: { progress: { fit30: 5, x: { level: 'F' }, y: { ex: 'q' } } }, hist: [] }).set.progress;
+        const seg = { t: 'w', k: 0, ex: 'jumping-jacks', sd: -1, n: 'Jumping Jacks', d: 30, p: 20 };
+        const ses = { v: 3, pid: 'fit30', sid: 'fit30-ganzkoerper', day: 3, lv: 'F', si: 2, remain: 4000, endAt: 1, run: false, t0: 1, act: 10, segs: [seg, { t: 'r', k: 0, d: 20 }, { ...seg, k: 11, ex: 'side-plank', sd: 0, n: 'Side Plank links' }, { ...seg, k: 12, ex: 'side-plank', sd: 1, n: 'Side Plank rechts' }, null], log: [{ ex: 'Jumping Jacks', exerciseId: 'jumping-jacks', variant: 'Jumping Jacks', work: 30, rest: 20, done: true }, null, { ex: 'Foo', exerciseId: null, variant: 'Bar', done: false }] };
+        o.ses = migrateV2({ kv: { session: ses }, hist: [] });
+        o.sesBad = migrateV2({ kv: { session: { ...ses, segs: 'x' } }, hist: [] });
+        o.sesBad2 = migrateV2({ kv: { session: 7 }, hist: [] });
+        o.hist = migrateV2({ kv: {}, hist: [
+          { id: 1, status: 'done', day: 1, segments: [{ ex: 'Side Plank rechts', exerciseId: 'side-plank', variant: 'Seitstütz', done: true }, { ex: 'Unbekannt', exerciseId: null, variant: 'Archer-Liegestütze' }, null, { ex: 'Push-ups', exerciseId: 'gibt-es-nicht', variant: 'Liegestütze' }], fb: { r: 1, t: 0, p: 1, pe: 'plank' }, changes: ['Push-ups: 35 s · Liegestütze'], count: 13 },
+          { id: 2, status: 'aborted', day: 2, segments: null },
+          { id: 3, status: 'done', day: 3, rounds: 2, count: 26, segments: [] },
+          null, 'x',
+        ] }).hist;
+        return o;
+      }, V2_VARIANTS);
+      assert(canon(r.leer.set.progress) === '{}' && canon(r.leer.set.legacy2) === canon({ hist: [] }) && !('session' in r.leer.set) && r.leer.del.length === 0 && r.leer.hist.length === 0, 'leer: ' + canon(r.leer));
+      [0, 1, 2, 9, -2, 'x', null].forEach((s0, i) => {
+        const sn = Number.isFinite(s0) ? s0 : 0, p = r.stufen[i];
+        assert(V1_IDS.every((id) => p.ex[id].s === v3s(id, sn) && p.ex[id].w === 35 && p.ex[id].pain === (id === 'plank')) && p.r === 1 && p.ru === 0 && p.level === 'P' && p.stage === 4 && p.ptr === 2 && p.rc === 1, `Variantenindex ${s0}: ` + canon(p.ex));
+      });
+      assert(r.kaputt.fit30 === 5 && canon(r.kaputt.x) === canon({ level: 'F' }) && canon(r.kaputt.y) === canon({ ex: 'q' }), 'ungültiger Fortschritt bleibt unverändert: ' + canon(r.kaputt));
+      const s = r.ses.set.session;
+      assert(s && s.v === 3 && s.si === 2 && s.remain === 4000 && s.segs[0].n === 'Hampelmann' && s.segs[2].n === 'Seitstütz links' && s.segs[3].n === 'Seitstütz rechts' && s.segs[1].t === 'r' && s.segs[4] === null, 'Einheit: ' + canon(s));
+      assert(s.log[0].ex === 'Hampelmann' && s.log[0].variant === 'Hampelmann' && s.log[1] === null && s.log[2].ex === 'Foo' && s.log[2].variant === 'Bar', 'Protokoll: ' + canon(s.log));
+      assert(!('session' in r.sesBad.set) && !('session' in r.sesBad2.set) && r.sesBad.set.legacy2.session.segs === 'x', 'beschädigte Einheit wird nicht angefasst, aber gesichert');
+      const h = r.hist;
+      assert(h.length === 3 && h[0].rounds === 1 && h[0].segments[0].ex === 'Seitstütz rechts' && h[0].segments[1].variant === 'Archer-Liegestütze' && h[0].segments[1].ex === 'Unbekannt' && h[0].segments[2] === null && h[0].segments[3].ex === 'Push-ups' && h[0].segments[3].variant === 'Liegestütze', 'Verlauf 1: ' + canon(h[0]));
+      assert(h[0].fb.pe === 'plank' && h[0].changes[0] === 'Push-ups: 35 s · Liegestütze' && h[0].count === 13, 'Rückmeldung/Änderungen bleiben: ' + canon(h[0]));
+      assert(h[1].segments === null && h[1].rounds === 1 && h[2].rounds === 2 && h[2].count === 26, 'Verlauf 2/3: ' + canon(h.slice(1)));
+      return 'Tabellen = Datenmodell, 7 Variantenwerte, ungültige Daten';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B28', 'Namen: Übungen, Varianten und Seiten sind durchgehend deutsch, Anzeigenamen wie vereinbart', async () => {
+    const a = await freshApp();
+    try {
+      const r = await a.page.evaluate(() => EXERCISES.flatMap((x) => [x.name, ...x.variants, ...(x.sides || []).map((s) => s.name)]));
+      const eng = r.filter((t) => ENGLISH.test(t));
+      assert(!eng.length, 'englische Namen: ' + eng.join(', '));
+      const names = await a.page.evaluate(() => EXERCISES.map((x) => x.name));
+      assert(canon(names) === canon(V1_IDS.map((id) => V3_NAME[id])), 'Anzeigenamen: ' + names.join(', '));
+      return names.join(', ');
     } finally { await a.ctx.close(); }
   });
 }

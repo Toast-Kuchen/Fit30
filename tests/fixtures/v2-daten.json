@@ -1,0 +1,1344 @@
+{
+ "version": 2,
+ "kv": {
+  "progress": {
+   "fit30": {
+    "level": "F",
+    "stage": 14,
+    "ptr": 2,
+    "rc": 0,
+    "ex": {
+     "jumping-jacks": {
+      "s": 2,
+      "w": 30,
+      "pain": false
+     },
+     "squats": {
+      "s": 2,
+      "w": 35,
+      "pain": false
+     },
+     "push-ups": {
+      "s": 2,
+      "w": 35,
+      "pain": false
+     },
+     "reverse-crunches": {
+      "s": 2,
+      "w": 30,
+      "pain": false
+     },
+     "glute-bridge": {
+      "s": 2,
+      "w": 35,
+      "pain": false
+     },
+     "reverse-lunges": {
+      "s": 2,
+      "w": 35,
+      "pain": false
+     },
+     "superman-rows": {
+      "s": 2,
+      "w": 35,
+      "pain": false
+     },
+     "plank": {
+      "s": 1,
+      "w": 55,
+      "pain": false
+     },
+     "high-knees": {
+      "s": 2,
+      "w": 30,
+      "pain": false
+     },
+     "hip-hinge": {
+      "s": 2,
+      "w": 35,
+      "pain": false
+     },
+     "push-up-rotation": {
+      "s": 2,
+      "w": 35,
+      "pain": false
+     },
+     "side-plank": {
+      "s": 1,
+      "w": 50,
+      "pain": false
+     }
+    }
+   }
+  },
+  "session": {
+   "v": 3,
+   "pid": "fit30",
+   "sid": "fit30-ganzkoerper",
+   "day": 10,
+   "lv": "F",
+   "segs": [
+    {
+     "t": "w",
+     "k": 0,
+     "ex": "jumping-jacks",
+     "sd": -1,
+     "n": "Jumping Jacks",
+     "d": 30,
+     "p": 20
+    },
+    {
+     "t": "r",
+     "k": 0,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "k": 1,
+     "ex": "squats",
+     "sd": -1,
+     "n": "Squats",
+     "d": 35,
+     "p": 20
+    },
+    {
+     "t": "r",
+     "k": 1,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "k": 2,
+     "ex": "push-ups",
+     "sd": -1,
+     "n": "Push-ups",
+     "d": 35,
+     "p": 20
+    },
+    {
+     "t": "r",
+     "k": 2,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "k": 3,
+     "ex": "reverse-crunches",
+     "sd": -1,
+     "n": "Reverse Crunches",
+     "d": 30,
+     "p": 20
+    },
+    {
+     "t": "r",
+     "k": 3,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "k": 4,
+     "ex": "glute-bridge",
+     "sd": -1,
+     "n": "Glute Bridge",
+     "d": 35,
+     "p": 20
+    },
+    {
+     "t": "r",
+     "k": 4,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "k": 5,
+     "ex": "reverse-lunges",
+     "sd": -1,
+     "n": "Reverse Lunges",
+     "d": 35,
+     "p": 25
+    },
+    {
+     "t": "r",
+     "k": 5,
+     "d": 25
+    },
+    {
+     "t": "w",
+     "k": 6,
+     "ex": "superman-rows",
+     "sd": -1,
+     "n": "Superman-Rudern (Zug)",
+     "d": 35,
+     "p": 20
+    },
+    {
+     "t": "r",
+     "k": 6,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "k": 7,
+     "ex": "plank",
+     "sd": -1,
+     "n": "Plank",
+     "d": 55,
+     "p": 20
+    },
+    {
+     "t": "r",
+     "k": 7,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "k": 8,
+     "ex": "high-knees",
+     "sd": -1,
+     "n": "High Knees",
+     "d": 30,
+     "p": 25
+    },
+    {
+     "t": "r",
+     "k": 8,
+     "d": 25
+    },
+    {
+     "t": "w",
+     "k": 9,
+     "ex": "hip-hinge",
+     "sd": -1,
+     "n": "Hip Hinge",
+     "d": 35,
+     "p": 20
+    },
+    {
+     "t": "r",
+     "k": 9,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "k": 10,
+     "ex": "push-up-rotation",
+     "sd": -1,
+     "n": "Push-up Rotation",
+     "d": 35,
+     "p": 20
+    },
+    {
+     "t": "r",
+     "k": 10,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "k": 11,
+     "ex": "side-plank",
+     "sd": 0,
+     "n": "Side Plank links",
+     "d": 50,
+     "p": 20
+    },
+    {
+     "t": "r",
+     "k": 11,
+     "d": 20
+    },
+    {
+     "t": "w",
+     "k": 12,
+     "ex": "side-plank",
+     "sd": 1,
+     "n": "Side Plank rechts",
+     "d": 50,
+     "p": 20
+    }
+   ],
+   "si": 9,
+   "remain": 11000,
+   "endAt": 1797114525329,
+   "run": false,
+   "log": [
+    {
+     "ex": "Jumping Jacks",
+     "exerciseId": "jumping-jacks",
+     "variant": "Squat Jacks (Jacks mit Hocke)",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "exerciseId": "squats",
+     "variant": "Kniebeuge, 3 s Absenken, 1 s Pause unten",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "exerciseId": "push-ups",
+     "variant": "Archer-Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "exerciseId": "reverse-crunches",
+     "variant": "Reverse Crunches langsam, Beine gestreckt",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "exerciseId": "glute-bridge",
+     "variant": "Einbeinige Glute Bridge",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "t0": 1797114454328,
+   "act": 300
+  },
+  "snd": false,
+  "theme": "dark"
+ },
+ "hist": [
+  {
+   "programId": "fit30",
+   "sessionId": "fit30-ganzkoerper",
+   "changes": [],
+   "date": "2026-11-18T06:00:00.000Z",
+   "day": 1,
+   "level": "A",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "exerciseId": "jumping-jacks",
+     "variant": "Step Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "exerciseId": "squats",
+     "variant": "Teilkniebeuge",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "exerciseId": "push-ups",
+     "variant": "Knie-Liegestütze",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "exerciseId": "reverse-crunches",
+     "variant": "Kleine Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "exerciseId": "glute-bridge",
+     "variant": "Glute Bridge",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "exerciseId": "reverse-lunges",
+     "variant": "Reverse Lunge, kleiner Umfang",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "exerciseId": "superman-rows",
+     "variant": "Superman-Halten mit Armheben",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "exerciseId": "plank",
+     "variant": "Unterarmstütz auf Knien",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "exerciseId": "high-knees",
+     "variant": "Moderates Knieheben",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "exerciseId": "hip-hinge",
+     "variant": "Good Morning (Hip Hinge)",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "exerciseId": "push-up-rotation",
+     "variant": "Knie-Liegestütz mit Rotation",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz, Knie angewinkelt",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz, Knie angewinkelt",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "planned": 25,
+   "count": 13,
+   "total": 640,
+   "plannedTotal": 640,
+   "id": 1,
+   "fb": {
+    "r": 1,
+    "t": 0,
+    "p": 0,
+    "pe": null
+   },
+   "stage": 0
+  },
+  {
+   "programId": "fit30",
+   "sessionId": "fit30-ganzkoerper",
+   "changes": [
+    "Push-ups: 35 s · Liegestütze",
+    "Superman-Rudern (Zug): 35 s · Superman-Rudern (W-Zug)",
+    "Push-up Rotation: 35 s · Liegestütz mit Rotation",
+    "Plank: 35 s · Unterarmstütz"
+   ],
+   "date": "2026-11-20T17:00:00.000Z",
+   "day": 2,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "exerciseId": "jumping-jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "exerciseId": "squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "exerciseId": "push-ups",
+     "variant": "Liegestütze",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "exerciseId": "reverse-crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "exerciseId": "glute-bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "exerciseId": "reverse-lunges",
+     "variant": "Reverse Lunge",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "exerciseId": "superman-rows",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "exerciseId": "plank",
+     "variant": "Unterarmstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "exerciseId": "high-knees",
+     "variant": "Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "exerciseId": "hip-hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "exerciseId": "push-up-rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "planned": 25,
+   "count": 13,
+   "total": 640,
+   "plannedTotal": 640,
+   "id": 2,
+   "fb": {
+    "r": 0,
+    "t": 0,
+    "p": 0,
+    "pe": null
+   },
+   "stage": 1
+  },
+  {
+   "programId": "fit30",
+   "sessionId": "fit30-ganzkoerper",
+   "changes": [
+    "Squats: 35 s · Kniebeuge, volle Tiefe",
+    "Reverse Lunges: 35 s · Reverse Lunge",
+    "Glute Bridge: 35 s · Glute Bridge, 2 s Halten oben",
+    "Hip Hinge: 35 s · Good Morning, 3 s Absenken"
+   ],
+   "date": "2026-11-21T05:00:00.000Z",
+   "day": 3,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "exerciseId": "jumping-jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "exerciseId": "squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "exerciseId": "push-ups",
+     "variant": "Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "exerciseId": "reverse-crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "exerciseId": "glute-bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "exerciseId": "reverse-lunges",
+     "variant": "Reverse Lunge",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "exerciseId": "superman-rows",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "exerciseId": "plank",
+     "variant": "Unterarmstütz",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "exerciseId": "high-knees",
+     "variant": "Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "exerciseId": "hip-hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "exerciseId": "push-up-rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "planned": 25,
+   "count": 13,
+   "total": 660,
+   "plannedTotal": 660,
+   "id": 3,
+   "fb": {
+    "r": 0,
+    "t": 0,
+    "p": 0,
+    "pe": null
+   },
+   "stage": 2
+  },
+  {
+   "programId": "fit30",
+   "sessionId": "fit30-ganzkoerper",
+   "changes": [],
+   "date": "2026-11-22T19:00:00.000Z",
+   "day": 4,
+   "level": "F",
+   "status": "partial",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "exerciseId": "jumping-jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "exerciseId": "squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "exerciseId": "push-ups",
+     "variant": "Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "exerciseId": "reverse-crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "exerciseId": "glute-bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "exerciseId": "reverse-lunges",
+     "variant": "Reverse Lunge",
+     "work": 35,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "exerciseId": "superman-rows",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Plank",
+     "exerciseId": "plank",
+     "variant": "Unterarmstütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "High Knees",
+     "exerciseId": "high-knees",
+     "variant": "Kniehebelauf",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Hip Hinge",
+     "exerciseId": "hip-hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Push-up Rotation",
+     "exerciseId": "push-up-rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Side Plank links",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Side Plank rechts",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    }
+   ],
+   "planned": 25,
+   "count": 13,
+   "total": 450,
+   "plannedTotal": 680,
+   "id": 4
+  },
+  {
+   "programId": "fit30",
+   "sessionId": "fit30-ganzkoerper",
+   "changes": [
+    "Schmerz gemeldet: Stufe bleibt gleich. Push-ups bitte auslassen oder abklären lassen."
+   ],
+   "date": "2026-11-23T18:00:00.000Z",
+   "day": 4,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "exerciseId": "jumping-jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "exerciseId": "squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "exerciseId": "push-ups",
+     "variant": "Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "exerciseId": "reverse-crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "exerciseId": "glute-bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "exerciseId": "reverse-lunges",
+     "variant": "Reverse Lunge",
+     "work": 35,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "exerciseId": "superman-rows",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "exerciseId": "plank",
+     "variant": "Unterarmstütz",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "exerciseId": "high-knees",
+     "variant": "Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "exerciseId": "hip-hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "exerciseId": "push-up-rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    }
+   ],
+   "planned": 25,
+   "count": 13,
+   "total": 650,
+   "plannedTotal": 680,
+   "id": 5,
+   "fb": {
+    "r": 1,
+    "t": 1,
+    "p": 1,
+    "pe": "push-ups"
+   },
+   "stage": 2
+  },
+  {
+   "programId": "fit30",
+   "sessionId": "fit30-ganzkoerper",
+   "changes": [
+    "Squats: 30 s · Kniebeuge, volle Tiefe",
+    "Reverse Lunges: 30 s · Reverse Lunge",
+    "Glute Bridge: 30 s · Glute Bridge, 2 s Halten oben",
+    "Hip Hinge: 30 s · Good Morning, 3 s Absenken"
+   ],
+   "date": "2026-11-25T07:00:00.000Z",
+   "day": 6,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "exerciseId": "jumping-jacks",
+     "variant": "Jumping Jacks",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "exerciseId": "squats",
+     "variant": "Kniebeuge, volle Tiefe",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "exerciseId": "push-ups",
+     "variant": "Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "exerciseId": "reverse-crunches",
+     "variant": "Reverse Crunches",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "exerciseId": "glute-bridge",
+     "variant": "Glute Bridge, 2 s Halten oben",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "exerciseId": "reverse-lunges",
+     "variant": "Reverse Lunge",
+     "work": 35,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "exerciseId": "superman-rows",
+     "variant": "Superman-Rudern (W-Zug)",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "exerciseId": "plank",
+     "variant": "Unterarmstütz",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "exerciseId": "high-knees",
+     "variant": "Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "exerciseId": "hip-hinge",
+     "variant": "Good Morning, 3 s Absenken",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "exerciseId": "push-up-rotation",
+     "variant": "Liegestütz mit Rotation",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "planned": 25,
+   "count": 13,
+   "total": 680,
+   "plannedTotal": 680,
+   "id": 6,
+   "fb": {
+    "r": 2,
+    "t": 1,
+    "p": 0,
+    "pe": null
+   },
+   "stage": 1
+  },
+  {
+   "programId": "fit30",
+   "sessionId": "fit30-ganzkoerper",
+   "changes": [],
+   "date": "2026-11-27T06:00:00.000Z",
+   "day": 7,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "exerciseId": "jumping-jacks",
+     "variant": "Squat Jacks (Jacks mit Hocke)",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "exerciseId": "squats",
+     "variant": "Kniebeuge, 3 s Absenken, 1 s Pause unten",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "exerciseId": "push-ups",
+     "variant": "Archer-Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "exerciseId": "reverse-crunches",
+     "variant": "Reverse Crunches langsam, Beine gestreckt",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "exerciseId": "glute-bridge",
+     "variant": "Einbeinige Glute Bridge",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "exerciseId": "reverse-lunges",
+     "variant": "Reverse Lunge, 3 s Absenken",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "exerciseId": "superman-rows",
+     "variant": "Superman-Rudern, 2 s Halten",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "exerciseId": "plank",
+     "variant": "Unterarmstütz",
+     "work": 55,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "exerciseId": "high-knees",
+     "variant": "Schneller Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "exerciseId": "hip-hinge",
+     "variant": "Einbeiniges Kreuzheben",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "exerciseId": "push-up-rotation",
+     "variant": "Rotation mit T-Stütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Side Plank links",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    },
+    {
+     "ex": "Side Plank rechts",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 0,
+     "rest": 0,
+     "done": false
+    }
+   ],
+   "planned": 25,
+   "count": 13,
+   "total": 585,
+   "plannedTotal": 720,
+   "id": 7,
+   "fb": {
+    "r": 1,
+    "t": 0,
+    "p": 0,
+    "pe": null
+   },
+   "stage": 13
+  },
+  {
+   "programId": "fit30",
+   "sessionId": "fit30-ganzkoerper",
+   "changes": [
+    "Squats: 35 s · Kniebeuge, 3 s Absenken, 1 s Pause unten",
+    "Reverse Lunges: 35 s · Reverse Lunge, 3 s Absenken",
+    "Glute Bridge: 35 s · Einbeinige Glute Bridge",
+    "Hip Hinge: 35 s · Einbeiniges Kreuzheben"
+   ],
+   "date": "2026-11-28T16:00:00.000Z",
+   "day": 8,
+   "level": "F",
+   "status": "done",
+   "segments": [
+    {
+     "ex": "Jumping Jacks",
+     "exerciseId": "jumping-jacks",
+     "variant": "Squat Jacks (Jacks mit Hocke)",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Squats",
+     "exerciseId": "squats",
+     "variant": "Kniebeuge, 3 s Absenken, 1 s Pause unten",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-ups",
+     "exerciseId": "push-ups",
+     "variant": "Archer-Liegestütze",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Crunches",
+     "exerciseId": "reverse-crunches",
+     "variant": "Reverse Crunches langsam, Beine gestreckt",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Glute Bridge",
+     "exerciseId": "glute-bridge",
+     "variant": "Einbeinige Glute Bridge",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Reverse Lunges",
+     "exerciseId": "reverse-lunges",
+     "variant": "Reverse Lunge, 3 s Absenken",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Superman-Rudern (Zug)",
+     "exerciseId": "superman-rows",
+     "variant": "Superman-Rudern, 2 s Halten",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Plank",
+     "exerciseId": "plank",
+     "variant": "Unterarmstütz",
+     "work": 55,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "High Knees",
+     "exerciseId": "high-knees",
+     "variant": "Schneller Kniehebelauf",
+     "work": 30,
+     "rest": 25,
+     "done": true
+    },
+    {
+     "ex": "Hip Hinge",
+     "exerciseId": "hip-hinge",
+     "variant": "Einbeiniges Kreuzheben",
+     "work": 30,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Push-up Rotation",
+     "exerciseId": "push-up-rotation",
+     "variant": "Rotation mit T-Stütz",
+     "work": 35,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank links",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 50,
+     "rest": 20,
+     "done": true
+    },
+    {
+     "ex": "Side Plank rechts",
+     "exerciseId": "side-plank",
+     "variant": "Seitstütz",
+     "work": 50,
+     "rest": 20,
+     "done": true
+    }
+   ],
+   "planned": 25,
+   "count": 13,
+   "total": 720,
+   "plannedTotal": 720,
+   "id": 8,
+   "fb": {
+    "r": 0,
+    "t": 0,
+    "p": 0,
+    "pe": null
+   },
+   "stage": 14
+  }
+ ]
+}
