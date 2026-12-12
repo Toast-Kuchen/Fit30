@@ -972,6 +972,68 @@ if (browser) {
       return names.join(', ');
     } finally { await a.ctx.close(); }
   });
+
+  // ---------------- Töne (Version 1.4.0): Start, Ende, Trainingsende
+  const tapTones = (page) => page.evaluate(() => {
+    window.__t = [];
+    const oc = window.cue;
+    window.beep = (f, ms, at = 0) => { window.__t[window.__t.length - 1].n.push([f, ms, at]); };
+    window.cue = (k) => { window.__t.push({ k, n: [], flash: '' }); oc(k); window.__t[window.__t.length - 1].flash = document.getElementById('flash').textContent; };
+  });
+  const tones = (page) => page.evaluate(() => window.__t.filter((x) => x.k !== 'tick'));
+
+  await test('B29', 'Töne: genau ein Ton je Wechsel (Start, Ende, Trainingsende), drei verschiedene Klänge, kein Trainingsende-Ton bei Abbruch', async () => {
+    const a = await freshApp();
+    try {
+      await tapTones(a.page);
+      // zwei Runden: 26 Arbeitsabschnitte, 24 Pausen + 1 Rundenpause
+      await a.page.evaluate(async () => { st.r = 2; await startWorkout(1); });
+      const first = await tones(a.page);
+      assert(first.length === 1 && first[0].k === 'ws' && first[0].flash === 'Los!', 'Beim Start muss genau der Startton kommen: ' + JSON.stringify(first));
+      await a.page.evaluate(() => { while (S) { S.remain = 0; advance(true); } });
+      await a.page.waitForFunction(() => !S && !document.getElementById('sheet').classList.contains('hide'), { timeout: 8000 });
+      const t = await tones(a.page), ks = t.map((x) => x.k);
+      const n = (k) => ks.filter((x) => x === k).length;
+      assert(n('ws') === 26 && n('we') === 25 && n('fin') === 1, `Anzahl: ws ${n('ws')} (26), we ${n('we')} (25), fin ${n('fin')} (1)`);
+      assert(ks[ks.length - 1] === 'fin' && ks[ks.length - 2] === 'ws', 'Am Ende muss nur das Trainingsende kommen, kein Endeton davor: ' + ks.slice(-3).join(','));
+      assert(ks.slice(0, -1).every((k, i) => k === (i % 2 ? 'we' : 'ws')), 'Start und Ende müssen sich abwechseln');
+      const note = (k) => t.find((x) => x.k === k);
+      const ws = note('ws').n, we = note('we').n, fin = note('fin').n;
+      assert(ws.length === 2 && ws[1][0] > ws[0][0], 'Startton: aufsteigend, zwei Töne: ' + JSON.stringify(ws));
+      assert(we.length === 2 && we[1][0] < we[0][0], 'Endeton: absteigend, zwei Töne: ' + JSON.stringify(we));
+      assert(fin.length === 4 && fin.every((x, i) => !i || x[0] > fin[i - 1][0]), 'Trainingsende: vier aufsteigende Töne: ' + JSON.stringify(fin));
+      const sig = (x) => JSON.stringify(x.map((y) => y[0]));
+      assert(new Set([sig(ws), sig(we), sig(fin)]).size === 3, 'Die drei Klänge müssen verschieden sein');
+      assert(note('we').flash === 'Pause' && note('fin').flash === 'Training abgeschlossen', 'Einblendungen: ' + note('we').flash + ' / ' + note('fin').flash);
+      assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
+      // Abbruch in frischer App: kein Trainingsende-Ton
+      const c = await freshApp();
+      try {
+        await tapTones(c.page);
+        await c.page.evaluate(async () => { await startWorkout(1); });
+        await c.page.evaluate(() => { S.remain = 0; advance(true); document.getElementById('bA').click(); });
+        await c.page.waitForFunction(() => !S && !document.getElementById('sheet').classList.contains('hide'), { timeout: 8000 });
+        await sleep(300);
+        const ab = (await tones(c.page)).map((x) => x.k);
+        assert(ab.length >= 1 && !ab.includes('fin'), 'Beim Abbruch darf kein Trainingsende-Ton kommen: ' + ab.join(','));
+        assert(c.problems.length === 0, 'Fehler beim Abbruch: ' + c.problems.join(' | '));
+      } finally { await c.ctx.close(); }
+      return `${ks.length} Töne in 2 Runden; ws ${sig(ws)}, we ${sig(we)}, fin ${sig(fin)}`;
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B30', 'Ton testen spielt Start, Ende und Trainingsende nacheinander', async () => {
+    const a = await freshApp();
+    try {
+      await tapTones(a.page);
+      await a.page.evaluate(() => { testSnd(); });
+      await sleep(3600);
+      const ks = (await tones(a.page)).map((x) => x.k);
+      assert(ks.join() === 'ws,we,fin', 'Reihenfolge: ' + ks.join());
+      assert(a.ctl.msgs.some((m) => /Gehört: Start, Ende, Trainingsende/.test(m)), 'Hinweis fehlt: ' + a.ctl.msgs.join(' | '));
+      return ks.join(' → ');
+    } finally { await a.ctx.close(); }
+  });
 }
 
 if (browser) await browser.close();
