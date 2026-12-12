@@ -4,17 +4,18 @@ Installierbare Web-App (PWA) für ein 30-Tage-Ganzkörpertraining ohne Geräte. 
 
 Live: https://toast-kuchen.github.io/Fit30/ (GitHub Pages aus `main`; öffentliches Repo – keine Geheimnisse committen)
 
-Version 1.2.0 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fit30-v13`.
+Version 1.3.0 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fit30-v14`.
 
 ## Was die App kann
 
 - 30 Tage: 24 Trainingstage und 6 Ruhetage (Tag 5, 9, 13, 18, 22, 27).
-- Eine Einheit besteht aus 13 Übungen mit Pausen (zu Beginn 10:40 Minuten). Ein Timer führt durch die Einheit, mit Tönen, Vibration und Animation der Übung.
-- Drei Fitnesslevel (Anfänger, Fortgeschritten, Profi). Nach jeder Einheit gibt der Nutzer Rückmeldung (Gesamteindruck, Technik, Schmerzen); daraus passt die App die Belastung an: „Zu leicht“ + „Sauber“ steigert bei jeder Einheit, „Richtig“ + „Sauber“ bei jeder zweiten, „Zu schwer“ oder unsaubere Technik senkt. Ist alles am Maximum, bleibt die Stufe stehen.
-- **Ein Tag zählt**, sobald mehr als die Hälfte der Übungen gemacht ist (13 Übungen: mindestens 7; übersprungene zählen nicht). Sonst steht die Einheit als „unvollständig“ im Verlauf und der Tag bleibt offen.
+- Eine Einheit besteht aus 13 Übungen mit Pausen (Anfänger 10:40 Minuten, Fortgeschritten 12:50 Minuten, Profi 22:20 Minuten mit zwei Runden). Ein Timer führt durch die Einheit, mit Tönen, Vibration und Animation der Übung. Alle Übungen haben deutsche Namen; es gibt keine erleichterten Varianten, nur die normale Übung und schwerere Stufen.
+- Drei Fitnesslevel sind Startpunkte auf einer gemeinsamen Leiter: Anfänger (normale Übung, 30 s, 1 Runde), Fortgeschritten (normale Übung, 40 s, 1 Runde) und Profi (schwerere Variante, 30 s, 2 Runden). Nach jeder Einheit gibt der Nutzer Rückmeldung (Gesamteindruck, Technik, Schmerzen); daraus passt die App die Belastung an: „Zu leicht“ + „Sauber“ steigert bei jeder Einheit, „Richtig“ + „Sauber“ bei jeder zweiten, „Zu schwer“ oder unsaubere Technik senkt. Ist alles am Maximum, bleibt die Stufe stehen.
+- **Steigerung mit Runden:** zuerst steigt die Dauer je Übung bis 40 s (jede Steigerung nimmt eine Gruppe von Übungen um 5 s weiter), dann kommt die zweite Runde dazu und die Dauer fällt auf 30 s zurück (60 s Pause zwischen den Runden), dann steigt die Dauer bis zur Obergrenze (45 s, Unterarmstütz und Seitstütz 60 s), dann folgt die schwerere Variante mit wieder 30 s. Ab Anfänger ist die zweite Runde nach 7 Einheiten („Zu leicht“) bzw. 14 Einheiten („Richtig“) erreicht. Der Abstieg kehrt die Schritte um.
+- **Ein Tag zählt**, sobald mehr als die Hälfte der Übungen gemacht ist (eine Runde: 13 Übungen, mindestens 7; zwei Runden: 26 Übungen, mindestens 14; übersprungene zählen nicht). Sonst steht die Einheit als „unvollständig“ im Verlauf und der Tag bleibt offen.
 - **Ein Training pro Kalendertag.** Ruhetage sind echte Tage: Nach Tag 4 erscheint am Folgetag „Ruhetag“, Tag 6 ist ab dem übernächsten Tag möglich. Es gibt kein festes Startdatum; ein ausgefallener Tag verschiebt nichts.
 - Die Dauer im Verlauf ist die aktive Zeit (ohne Unterbrechungen).
-- Kalender, Verlauf mit Kennzahlen, Export der Daten als JSON, Hell/Dunkel.
+- Kalender: Die Tagesansicht zeigt bei absolvierten Tagen die damals trainierte Belastung (Übung, Variante, Dauer, Runden, ausgelassene Übungen), bei kommenden Tagen den Plan mit dem heutigen Stand. Verlauf mit Kennzahlen, Export der Daten als JSON, Hell/Dunkel.
 - Eine unterbrochene Einheit lässt sich fortsetzen.
 
 ## Installieren (iPhone)
@@ -34,9 +35,9 @@ Safari → Teilen → „Zum Home-Bildschirm“. Die installierte App hat einen 
 
 ## Daten
 
-IndexedDB, Datenbank `fit30` (Version 2): Store `kv` (`progress` = Fortschritt je Programm, `snd`, `theme`, `session` = laufende Einheit, `legacy1` = Sicherheitskopie der Werte aus Version 1) und Store `hist` (Einheiten mit Programm-, Einheits- und Übungs-IDs). Pro Gerät, Browser und Adresse; keine Synchronisation. Beim ersten Start der neuen Version werden Daten aus Version 1 automatisch übernommen; schlägt das fehl, bleibt die alte Datenbank unverändert und die App zeigt einen Hinweis.
+IndexedDB, Datenbank `fit30` (Version 3): Store `kv` (`progress` = Fortschritt je Programm mit Runden `r`, `snd`, `theme`, `session` = laufende Einheit, `legacy1` und `legacy2` = Sicherheitskopien der Stände vor Version 2 und vor Version 3) und Store `hist` (Einheiten mit Programm-, Einheits- und Übungs-IDs und Rundenzahl `rounds`). Pro Gerät, Browser und Adresse; keine Synchronisation. Beim ersten Start der neuen Version werden ältere Daten automatisch übernommen (Version 3 benennt die Übungen im Verlauf um und rückt die Variantenstufen nach unten, weil die erleichterten Varianten entfallen); schlägt das fehl, bleibt die alte Datenbank unverändert und die App zeigt einen Hinweis. Eine ältere App-Version kann eine Datenbank der Version 3 nicht mehr öffnen; vorher unter „Mehr“ exportieren.
 
-Inhalte (Übungen, Einheiten, Programme) stehen als Datensätze im Kopf von `index.html`: eine Übung hat ID, Name, Typ, Varianten, Obergrenze und zwei Posen; eine Einheit ist eine Liste von Übungen mit Pausen; ein Programm ordnet jedem Tag Ruhe oder eine Einheit zu und legt die Progressionsgruppen fest. Fit30 ist das einzige Programm.
+Inhalte (Übungen, Einheiten, Programme) stehen als Datensätze im Kopf von `index.html`: eine Übung hat ID, Name, Typ, Varianten, Obergrenze und zwei Posen; eine Einheit ist eine Liste von Übungen mit Pausen; ein Programm ordnet jedem Tag Ruhe oder eine Einheit zu und legt die Progressionsgruppen, die Dauer (`min`, `base`, `step`), die Runden (`rounds`, `roundPause`, `r2at`) und die Startpunkte der drei Level fest. Fit30 ist das einzige Programm.
 
 ## Updates
 
@@ -51,7 +52,7 @@ npm ci
 CHROME_PATH=/usr/bin/google-chrome npm test
 ```
 
-27 Tests (6 statische, 21 im echten Chrome): Syntax, Manifest und Icons, Dateiliste des Service Workers, Versionsnummer, Dateiumfang, Start ohne Fehler, Installation des Service Workers, Offline-Start, 50-%-Regel, aktive Dauer, Progression (auch am Maximum), Ruhetag-Logik (Monats-/Jahreswechsel, Sommerzeit), Startseite, Rückfrage bei unterbrochenem Training, abgebrochene Datenbank-Transaktion, Migration von Datenbank-Version 1 (echter Altbestand aus `tests/fixtures/v1-daten.json`, Sonderfälle, fehlgeschlagene Migration), Stimmigkeit des Datenmodells, Neustart, Level-Wechsel. Der Test-Webserver ahmt GitHub Pages nach (Unterpfad `/Fit30/`, Groß-/Kleinschreibung, `max-age=600`). Einzelne Tests: `FIT30_TEST_ONLY=S03,B02 npm test`.
+34 Tests (6 statische, 28 im echten Chrome): Syntax, Manifest und Icons, Dateiliste des Service Workers, Versionsnummer, Dateiumfang, Start ohne Fehler, Installation des Service Workers, Offline-Start, 50-%-Regel, aktive Dauer, Progression (auch am Maximum, mit Runden und Abstieg), Einheit mit zwei Runden, Tagesansicht, deutsche Namen, Ruhetag-Logik (Monats-/Jahreswechsel, Sommerzeit), Startseite, Rückfrage bei unterbrochenem Training, abgebrochene Datenbank-Transaktion, Migration von Datenbank-Version 1 und 2 (echter Altbestand aus `tests/fixtures/v1-daten.json` und `v2-daten.json`, Sonderfälle, fehlgeschlagene Migration), Stimmigkeit des Datenmodells, Neustart, Level-Wechsel. Der Test-Webserver ahmt GitHub Pages nach (Unterpfad `/Fit30/`, Groß-/Kleinschreibung, `max-age=600`). Einzelne Tests: `FIT30_TEST_ONLY=S03,B02 npm test`.
 
 ## Nicht geprüft
 
