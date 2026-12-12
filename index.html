@@ -104,6 +104,11 @@ const BC0=[32,92,44,98,96,106,64,82,38,88,30,80,40,88,92,80,112,92,128,100,158,1
 const BD0=[121,78,110,74,58,74,110,92,110,108,116,92,116,108,58,108,26,108,62,108,30,108],BD1=[121,78,110,74,58,74,132,68,154,66,116,92,116,108,58,108,26,108,34,76,10,78];
 const MC0=[138,66,126,72,80,88,126,92,126,108,126,92,126,108,52,98,24,108,104,94,88,104],MC1=[138,66,126,72,80,88,126,92,126,108,126,92,126,108,104,94,88,104,52,98,24,108];
 const RT0=[100,60,100,74,100,106,118,84,132,96,118,84,132,96,90,86,88,108,110,86,112,108],RT1=mir(RT0);
+const HJ=[100,16,100,28,100,62,84,38,72,20,116,38,128,20,98,84,98,106,102,84,102,106];
+const LW=[104,40,102,52,100,80,112,64,124,66,112,64,124,66,78,100,58,112,126,84,128,112];
+const BU0=[104,58,96,70,70,98,111,90,126,110,111,90,126,110,104,94,86,112,104,94,86,112];
+const PJ1=[138,66,126,72,80,88,126,92,126,108,126,92,126,108,54,100,32,108,60,92,38,98];
+const SK0=[112,34,108,44,100,72,92,58,80,66,118,56,128,64,114,92,122,112,98,100,84,106],SK1=mir(SK0);
 /* Übung: id (stabil, wird in Fortschritt und Verlauf gespeichert), name, type ('zeit' = Arbeitsdauer in Sekunden),
    variants (normal → schwerer, keine erleichterten Varianten), cap (Obergrenze der Arbeitsdauer in s), pose {a,b,per,fast} (zwei Posen, Sekunden je Bewegung,
    fast = Faktor je Level), sides (optional: je Seite ein eigener Abschnitt, mir = gespiegelte Animation), tip (Kurzbeschreibung, erscheint im Training; jede Übung hat eine) */
@@ -125,7 +130,12 @@ const EXERCISES=[
  {id:'bicycle-crunch',name:'Fahrrad-Crunch',type:'zeit',variants:['Fahrrad-Crunch','Fahrrad-Crunch langsam, Beine tief'],cap:45,pose:{a:BC0,b:BC1,per:2.4},tip:'Hände am Kopf, Schultern angehoben. Den Ellbogen zum gegenüberliegenden Knie führen, das andere Bein streckt sich. Abwechselnd, ohne am Kopf zu ziehen.'},
  {id:'bird-dog',name:'Vogel-Hund',type:'zeit',variants:['Vogel-Hund','Vogel-Hund, Ellbogen zu Knie'],cap:45,pose:{a:BD0,b:BD1,per:4},tip:'Vierfüßlerstand, Hände unter den Schultern. Gegenarm und Gegenbein waagerecht strecken, das Becken ruhig halten, kurz halten, dann die Seite wechseln.'},
  {id:'mountain-climbers',name:'Bergsteiger',type:'zeit',variants:['Bergsteiger','Bergsteiger, schnell'],cap:45,pose:{a:MC0,b:MC1,per:1,fast:{P:.7}},tip:'Hochstütz, Hände unter den Schultern, der Körper bleibt gerade. Die Knie abwechselnd zur Brust ziehen, ohne das Becken anzuheben.'},
- {id:'russian-twist',name:'Russischer Twist',type:'zeit',variants:['Russischer Twist','Russischer Twist, Füße angehoben'],cap:45,pose:{a:RT0,b:RT1,per:2.2},tip:'Sitzen, Oberkörper leicht zurück, Rücken gerade, Füße am Boden. Hände vor der Brust, den Oberkörper abwechselnd nach links und rechts drehen.'}
+ {id:'russian-twist',name:'Russischer Twist',type:'zeit',variants:['Russischer Twist','Russischer Twist, Füße angehoben'],cap:45,pose:{a:RT0,b:RT1,per:2.2},tip:'Sitzen, Oberkörper leicht zurück, Rücken gerade, Füße am Boden. Hände vor der Brust, den Oberkörper abwechselnd nach links und rechts drehen.'},
+ {id:'squat-jumps',name:'Schnelle Kniebeuge',type:'zeit',variants:['Schnelle Kniebeuge','Hocksprung'],cap:45,pose:{a:SQ,b:HJ,per:1.3,fast:{P:.8}},tip:'Füße schulterbreit. Zügig in die Kniebeuge, der Rücken bleibt gerade, kraftvoll wieder hoch. Beim Hocksprung aus der Hocke abspringen und weich auf den Fußballen landen.'},
+ {id:'alternating-lunges',name:'Ausfallschritt im Wechsel',type:'zeit',variants:['Ausfallschritt im Wechsel','Sprung-Ausfallschritt im Wechsel'],cap:45,pose:{a:L1,b:LW,per:1.8,fast:{P:.8}},tip:'Großer Schritt nach vorn, beide Knie beugen, das hintere Knie fast bis zum Boden. Kräftig zurück und mit dem anderen Bein weiter. Beim Sprung-Ausfallschritt die Beine in der Luft wechseln.'},
+ {id:'burpees',name:'Burpee',type:'zeit',variants:['Burpee, ohne Sprung','Burpee, mit Sprung'],cap:45,pose:{a:BU0,b:U0,per:2.6,fast:{P:.85}},tip:'Aus dem Stand in die Hocke, Hände auf den Boden, die Füße zurück in den Stütz, wieder heran und aufrichten. Beim Burpee mit Sprung am Ende senkrecht hochspringen.'},
+ {id:'plank-jacks',name:'Hampelmann im Stütz',type:'zeit',variants:['Hampelmann im Stütz','Hampelmann im Stütz, schnell'],cap:45,pose:{a:U0,b:PJ1,per:.9,fast:{P:.75}},tip:'Hochstütz, Hände unter den Schultern, der Körper bleibt gerade. Die Füße springen auseinander und wieder zusammen, das Becken bleibt ruhig und sinkt nicht ab.'},
+ {id:'skaters',name:'Skater',type:'zeit',variants:['Skater, Seitschritt','Skater, mit Sprung'],cap:45,pose:{a:SK0,b:SK1,per:1.6,fast:{P:.8}},tip:'Zur Seite auf ein Bein abstoßen, das andere Bein pendelt hinter dem Standbein, der Oberkörper neigt sich vor, die Arme schwingen mit. Mit Sprung weit springen, sonst großer Seitschritt.'}
 ];
 /* Einheit: Übungen in Reihenfolge; pause = Sekunden Pause nach dem Abschnitt (bei sides: zwischen den Seiten; nach dem letzten Abschnitt keine) */
 const SESSIONS=[{id:'fit30-ganzkoerper',name:'Ganzkörper',items:[
@@ -133,11 +143,15 @@ const SESSIONS=[{id:'fit30-ganzkoerper',name:'Ganzkörper',items:[
  {ex:'superman-rows',pause:20},{ex:'plank',pause:20},{ex:'high-knees',pause:25},{ex:'hip-hinge',pause:20},{ex:'push-up-rotation',pause:20},{ex:'side-plank',pause:20}]},
  {id:'bauch-rumpf-einheit',name:'Bauch & Rumpf',items:[
  {ex:'dead-bug',pause:20},{ex:'mcgill-curl-up',pause:20},{ex:'reverse-crunches',pause:20},{ex:'bicycle-crunch',pause:20},{ex:'glute-bridge',pause:20},{ex:'side-plank',pause:20},
- {ex:'bird-dog',pause:20},{ex:'superman-rows',pause:20},{ex:'plank',pause:20},{ex:'mountain-climbers',pause:20},{ex:'russian-twist',pause:20}]}];
+ {ex:'bird-dog',pause:20},{ex:'superman-rows',pause:20},{ex:'plank',pause:20},{ex:'mountain-climbers',pause:20},{ex:'russian-twist',pause:20}]},
+ {id:'hit-einheit',name:'HIT Ganzkörper',items:[
+ {ex:'jumping-jacks',pause:10},{ex:'squat-jumps',pause:10},{ex:'push-ups',pause:10},{ex:'mountain-climbers',pause:10},{ex:'alternating-lunges',pause:10},{ex:'burpees',pause:10},
+ {ex:'high-knees',pause:10},{ex:'plank-jacks',pause:10},{ex:'skaters',pause:10},{ex:'bicycle-crunch',pause:10},{ex:'side-plank',pause:10}]}];
 /* Programm: desc/note = Beschreibung und Hinweis für die Auswahl; days = Tage in Reihenfolge ({rest:true} oder {session:id}); groups = Progressionsgruppen (jede Steigerung nimmt die nächste Gruppe);
    Arbeitsdauer in s: min = Untergrenze, base = Startdauer nach einer Runden- oder Variantenstufe, step = Schrittweite;
    rounds = höchste Rundenzahl, roundPause = Pause zwischen den Runden in s, r2at = Dauer, bei der die nächste Runde freigeschaltet wird (die Dauer fällt dann auf base zurück);
-   levels = Startpunkte auf der gemeinsamen Leiter (s = Variante, w = Dauer in s, r = Runden) */
+   levels = Startpunkte auf der gemeinsamen Leiter (s = Variante, w = Dauer in s, r = Runden);
+   fixed (optional) = feste Arbeitsdauer: min = base = r2at, die Leiter steigt erst über die Runden, dann über die Varianten (HIT); warn (optional) = Hinweis, der vor dem ersten Start gelesen wird */
 const PROGRAMS=[{id:'fit30',name:'Fit30',desc:'Kraft und Ausdauer für den ganzen Körper',note:'',
  days:Array.from({length:30},(_,i)=>[5,9,13,18,22,27].includes(i+1)?{rest:true}:{session:'fit30-ganzkoerper'}),
  groups:[['push-ups','superman-rows','push-up-rotation','plank'],['squats','reverse-lunges','glute-bridge','hip-hinge'],['jumping-jacks','high-knees','reverse-crunches','side-plank']],
@@ -147,7 +161,13 @@ const PROGRAMS=[{id:'fit30',name:'Fit30',desc:'Kraft und Ausdauer für den ganze
  days:Array.from({length:30},(_,i)=>[5,10,15,20,25,30].includes(i+1)?{rest:true}:{session:'bauch-rumpf-einheit'}),
  groups:[['mcgill-curl-up','reverse-crunches','bicycle-crunch','russian-twist'],['dead-bug','bird-dog','plank','side-plank'],['glute-bridge','superman-rows','mountain-climbers']],
  min:20,base:30,step:5,rounds:2,roundPause:60,r2at:40,
- levels:{A:{s:0,w:30,r:1},F:{s:0,w:30,r:2},P:{s:1,w:30,r:2}}}];
+ levels:{A:{s:0,w:30,r:1},F:{s:0,w:30,r:2},P:{s:1,w:30,r:2}}},
+ {id:'hit-ganzkoerper',name:'HIT Ganzkörper',desc:'Hochintensives Intervalltraining für Herz und Kreislauf',note:'30 s Arbeit, 10 s Pause. Die Arbeitsphasen sollen sich hart anfühlen (7 bis 8 von 10). Gesteigert wird über Runden, Tempo und Sprungvarianten, nicht über die Dauer. Dreimal pro Woche mit einem Ruhetag dazwischen.',
+  warn:'Hochintensives Training belastet Herz, Kreislauf und Gelenke stark. Wer nicht regelmäßig trainiert, beginnt mit dem Level Anfänger und steigert schrittweise. Bei bekannter Herz-Kreislauf-, Stoffwechsel- oder Nierenerkrankung oder entsprechenden Beschwerden vorher ärztlich abklären lassen. Sprünge nur bei schmerzfreien Gelenken. Bei Brustschmerz, Schwindel oder Atemnot sofort abbrechen.',
+  days:Array.from({length:30},(_,i)=>[0,2,4].includes(i%7)?{session:'hit-einheit'}:{rest:true}),
+  groups:[['mountain-climbers','bicycle-crunch'],['jumping-jacks','high-knees'],['push-ups','plank-jacks','side-plank'],['squat-jumps','alternating-lunges'],['burpees','skaters']],
+  fixed:true,min:30,base:30,step:5,rounds:3,roundPause:90,r2at:30,
+  levels:{A:{s:0,w:30,r:1},F:{s:0,w:30,r:2},P:{s:1,w:30,r:3}}}];
 const EXI=Object.fromEntries(EXERCISES.map(x=>[x.id,x])),SEI=Object.fromEntries(SESSIONS.map(x=>[x.id,x]));
 const PRI=Object.fromEntries(PROGRAMS.map(x=>[x.id,x])),progName=id=>PRI[id]?PRI[id].name:String(id||'');
 /* aktives Programm (genau eines, umschaltbar über useProgram); ND = Tage, NT = Trainingstage */
@@ -178,8 +198,8 @@ const durNow=()=>segsDur(buildSegs(curSes()));
 const dsc=id=>{const x=st.ex[id],e=EXI[id];return e.name+': '+x.w+' s · '+e.variants[x.s]};
 /* Leiter: Dauer bis r2at (1 Runde) → nächste Runde, Dauer zurück auf base → Dauer bis zur Obergrenze → schwerere Variante, Dauer zurück auf base.
    Solange noch eine Runde frei zu schalten ist, steigt die Dauer nur bis r2at und es gibt keine schwerere Variante. */
-function moveUp(id){const x=st.ex[id],e=EXI[id],pend=st.r<PR.rounds;if(x.w<(pend?PR.r2at:e.cap)){x.w+=PR.step;return 1}if(!pend&&x.s<e.variants.length-1){x.s++;x.w=PR.base;return 1}return 0}
-function moveDown(id){const x=st.ex[id],e=EXI[id],lo=st.r>1?PR.base:PR.min;if(x.w>lo){x.w-=PR.step;return 1}if(x.s>0){x.s--;x.w=e.cap-2*PR.step;return 1}return 0}
+function moveUp(id){const x=st.ex[id],e=EXI[id],pend=st.r<PR.rounds;if(PR.fixed){if(pend||x.s>=e.variants.length-1)return 0;x.s++;return 1}if(x.w<(pend?PR.r2at:e.cap)){x.w+=PR.step;return 1}if(!pend&&x.s<e.variants.length-1){x.s++;x.w=PR.base;return 1}return 0}
+function moveDown(id){const x=st.ex[id],e=EXI[id];if(PR.fixed){if(x.s>0){x.s--;return 1}return 0}const lo=st.r>1?PR.base:PR.min;if(x.w>lo){x.w-=PR.step;return 1}if(x.s>0){x.s--;x.w=e.cap-2*PR.step;return 1}return 0}
 function applyProg(a){const ch=[],G=PR.groups,n=G.length;let m='hold';
  if(a.p===1)ch.push('Schmerz gemeldet: Stufe bleibt gleich. '+(a.pe!=null?EXI[a.pe].name+' bitte auslassen oder abklären lassen.':'Bitte abklären lassen.'));
  else if(a.r===2||a.t===2)m='down';else if(a.r===0&&a.t===0)m='up';else if(a.r===1&&a.t===0&&(st.rc||0)>=1)m='up';
@@ -189,7 +209,8 @@ function applyProg(a){const ch=[],G=PR.groups,n=G.length;let m='hold';
   if(!moved&&st.r<PR.rounds){st.r++;st.stage++;st.ru=st.stage;progExIds(PR).forEach(id=>st.ex[id].w=PR.base);ch.push('Neue Stufe: '+st.r+' Runden, je Übung '+PR.base+' s');moved=true}
   if(!moved)ch.push('Höchste Stufe erreicht: alle Übungen sind am Maximum')}
  if(m==='down'&&st.stage>0){
-  if(st.ru>0&&st.stage===st.ru){st.r--;st.ru=0;progExIds(PR).forEach(id=>st.ex[id].w=PR.r2at);ch.push('Zurück auf '+(st.r===1?'1 Runde':st.r+' Runden')+', je Übung '+PR.r2at+' s')}
+  const L=PR.levels[st.level]||PR.levels.F;   // feste Dauer: Runden kommen zuerst, die Runde auf Stufe n (n = Runden − Startrunden) fällt zuerst weg
+  if(PR.fixed?st.r>L.r&&st.stage===st.r-L.r:st.ru>0&&st.stage===st.ru){st.r--;st.ru=0;progExIds(PR).forEach(id=>st.ex[id].w=PR.r2at);ch.push('Zurück auf '+(st.r===1?'1 Runde':st.r+' Runden')+', je Übung '+PR.r2at+' s')}
   else{st.ptr=(st.ptr+n-1)%n;G[st.ptr].forEach(id=>{if(moveDown(id))ch.push(dsc(id))})}
   st.stage--}
  return ch}
@@ -391,6 +412,10 @@ function durFor(pr,lv){const p0=PR,s0=st;PR=pr;st=newState(pr,lv);try{return seg
 window.pickProg=id=>{const p=PRI[id];if(!p||id===PR.id){closeSh();return}
  if(S&&!confirm('Es gibt ein unterbrochenes Training ('+progName(S.pid)+'). Wechseln und das Training verwerfen?'))return;
  if(progress[id])return setProg(id);
+ return p.warn?warnSheet(id):levelSheet(id)};
+/* Programme mit Hinweis (warn): erst lesen, dann das Level wählen; danach hat das Programm Fortschritt, der Hinweis erscheint nicht wieder */
+window.warnSheet=id=>{const p=PRI[id];$('sh').innerHTML=`<h1 style="font-size:28px">${esc(p.name)}</h1><h2>Bitte vorher lesen</h2><p>${esc(p.warn)}</p><div style="display:grid;gap:10px"><button class="p" onclick="levelSheet('${id}')">Gelesen, weiter</button><button onclick="closeSh()">Abbrechen</button></div>`;$('sheet').classList.remove('hide')};
+window.levelSheet=id=>{const p=PRI[id];
  $('sh').innerHTML=`<h1 style="font-size:28px">${esc(p.name)}</h1><p class="mut">${esc(p.desc)}.${p.note?'<br>'+esc(p.note):''}</p><h2>Mit welchem Level starten?</h2><div style="display:grid;gap:10px">`+LV.map(l=>`<button onclick="startProg('${id}','${l}')" style="min-height:64px;text-align:left"><b>${LVN[l]}</b><br><span class="mut" style="font-size:14px;font-weight:500">${fmt(durFor(p,l))} Min · ${p.levels[l].r===1?'1 Runde':p.levels[l].r+' Runden'}</span></button>`).join('')+`</div><p class="mut" style="font-size:14px">Das Level lässt sich später unter Mehr ändern.</p><button style="width:100%" onclick="closeSh()">Abbrechen</button>`;$('sheet').classList.remove('hide')};
 window.startProg=(id,lv)=>{progress[id]=newState(PRI[id],lv);return setProg(id)};
 async function setProg(id){if(S){S=null;clearInterval(timer);await kvDel('session')}useProgram(id);await kvSet('active',id);await saveProg();closeSh();render()}
