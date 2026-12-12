@@ -272,19 +272,20 @@ function unlock(){try{if(navigator.audioSession)navigator.audioSession.type='pla
 function beep(f,ms=120,at=0,g=.25){if(!snd)return;
  if(useAC()){const o=AC.createOscillator(),v=AC.createGain(),t=AC.currentTime+at;o.frequency.value=f;o.type='sine';v.gain.setValueAtTime(g,t);v.gain.exponentialRampToValueAtTime(.001,t+ms/1000);o.connect(v);v.connect(AC.destination);o.start(t);o.stop(t+ms/1000+.02);return}
  if(!BA)return;setTimeout(()=>{try{BA.pause();BA.src=wavURI(f,ms);BA.currentTime=0;BA.play().catch(()=>{})}catch(e){}},at*1000)}
-const CUE={ws:['Los!',[[880,200]]],we:['Geschafft',[[660,120],[660,120,.16]]],rs:['Pause',[[440,250]]],re:['Weiter',[[880,100],[1175,200,.13]]],tick:['',[[600,70]]],fin:['Training abgeschlossen',[[660,150],[880,150,.18],[1100,150,.36],[1320,400,.54]]]};
+/* Drei Töne: ws = Start einer Arbeitsphase (aufsteigend), we = Ende einer Arbeitsphase, Pause beginnt (absteigend), fin = ganzes Training geschafft (Fanfare). tick = Countdown 3-2-1. */
+const CUE={ws:['Los!',[[880,100],[1175,220,.13]]],we:['Pause',[[740,130],[494,320,.17]]],tick:['',[[600,70]]],fin:['Training abgeschlossen',[[660,150],[880,150,.18],[1100,150,.36],[1320,400,.54]]]};
 function cue(k){const[t,b]=CUE[k];b.forEach(x=>beep(...x));if(t){const f=$('flash');f.textContent=t;f.style.opacity=1;setTimeout(()=>f.style.opacity=0,1200)}if(navigator.vibrate)navigator.vibrate(30)}
 /* ---------- Trainingsmotor ---------- */
 let timer=0,wl=null,lastSec=-1;
 async function wake(){try{if('wakeLock'in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>wl=null}}catch(e){}}
-async function startWorkout(d){const se=sesOf(d);if(!se||!plan().ready)return;if(S&&!confirm('Es gibt ein unterbrochenes Training. Neu beginnen und das alte verwerfen?'))return;await Promise.race([unlock(),new Promise(r=>setTimeout(r,500))]);S={v:4,pid:PR.id,sid:se.id,day:d,lv:st.level,segs:buildSegs(se),si:0,remain:0,endAt:0,run:true,log:[],t0:Date.now(),act:0};beginSeg(true);openTr()}
+async function startWorkout(d){const se=sesOf(d);if(!se||!plan().ready)return;if(S&&!confirm('Es gibt ein unterbrochenes Training. Neu beginnen und das alte verwerfen?'))return;await Promise.race([unlock(),new Promise(r=>setTimeout(r,500))]);S={v:4,pid:PR.id,sid:se.id,day:d,lv:st.level,segs:buildSegs(se),si:0,remain:0,endAt:0,run:true,log:[],t0:Date.now(),act:0};beginSeg();openTr()}
 function openTr(){$('tr').classList.remove('hide');wake();cancelAnimationFrame(aniRAF);aniRAF=requestAnimationFrame(aniLoop);clearInterval(timer);timer=setInterval(tick,200);draw()}
-function beginSeg(first){const g=S.segs[S.si];S.remain=g.d*1000;S.endAt=Date.now()+S.remain;S.run=true;lastSec=-1;
- if(g.t==='w'&&g.e===0&&first)cue('ws');else cue(g.t==='w'?'re':'rs');persist();draw()}
+function beginSeg(){const g=S.segs[S.si];S.remain=g.d*1000;S.endAt=Date.now()+S.remain;S.run=true;lastSec=-1;
+ cue(g.t==='w'?'ws':'we');persist();draw()}
 function tick(){if(!S)return;if(S.run){S.remain=S.endAt-Date.now();const s=Math.ceil(S.remain/1000);if(s<=3&&s>0&&s!==lastSec){lastSec=s;cue('tick')}if(S.remain<=0)advance(true)}draw()}
 function addAct(){const g=S.segs[S.si];if(g)S.act=(S.act||0)+Math.max(0,Math.min(g.d,g.d-S.remain/1000))}
 function advance(done){const g=S.segs[S.si];addAct();if(g.t==='w')S.log.push({ex:g.n,exerciseId:g.ex,variant:varOf(g.ex),work:g.d,rest:g.p,done});
- if(g.t==='w')cue('we');S.si++;if(S.si>=S.segs.length)return finish('end');beginSeg()}
+ S.si++;if(S.si>=S.segs.length)return finish('end');beginSeg()}
 function draw(){if(!S)return;const g=S.segs[S.si],isW=g.t==='w',r=Math.max(0,S.remain)/1000,nx=nextW(S.segs,S.si);
  $('tr').classList.toggle('rest',!isW);aniLv=S.lv;aniP=poseOf(isW?g:nx,S.lv);aniPlay=isW&&S.run;
  const rd=rdOf(g),R=nRounds(S.segs),wi=S.segs.slice(0,S.si+1).filter(x=>x.t==='w'&&rdOf(x)===rd).length;
@@ -378,7 +379,7 @@ function vSet(){const sw=(on,f)=>`<button class="sw ${on?'on':''}" onclick="${f}
  <h2>Daten</h2><div class="card"><div class="row"><span>Export (JSON)</span><button onclick="exp()">Export</button></div><div class="row" style="border:0"><span>Alle Daten löschen</span><button class="d" onclick="wipe()">Löschen</button></div></div>
  <p class="mut" style="font-size:13px">Alle Daten bleiben auf diesem Gerät. Keine Registrierung, keine Cloud, kein Tracking. Beim Wechsel in eine andere App pausiert das Training automatisch.</p>
  <p class="mut" style="font-size:13px">Fit30 Version ${VERSION}</p>`}
-window.testSnd=()=>{unlock().then(()=>{if(!snd){alert('Töne sind ausgeschaltet.');return}cue('ws');setTimeout(()=>cue('re'),600);setTimeout(()=>alert('Audio-Status: '+(AC?AC.state:'nicht verfügbar')+' · Stummschleife: '+(HA_&&!HA_.paused?'läuft':'aus')+' · Ausgabe: '+(useAC()?'WebAudio':'Ersatzweg')),1600)})};
+window.testSnd=()=>{unlock().then(()=>{if(!snd){alert('Töne sind ausgeschaltet.');return}cue('ws');setTimeout(()=>cue('we'),900);setTimeout(()=>cue('fin'),1800);setTimeout(()=>alert('Gehört: Start, Ende, Trainingsende.\nAudio-Status: '+(AC?AC.state:'nicht verfügbar')+' · Stummschleife: '+(HA_&&!HA_.paused?'läuft':'aus')+' · Ausgabe: '+(useAC()?'WebAudio':'Ersatzweg')),3200)})};
 window.tgSnd=()=>{snd=!snd;kvSet('snd',snd);unlock();if(snd)beep(880);render()};
 window.tgTheme=()=>{theme={auto:'dark',dark:'light',light:'auto'}[theme];kvSet('theme',theme);applyTheme();render()};
 const exportData=()=>({app:'Fit30',format:3,exported:new Date().toISOString(),progress,history:hist});
