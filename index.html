@@ -50,6 +50,8 @@ nav button{display:flex;flex-direction:column;align-items:center;justify-content
 nav button.on::before{content:"";position:absolute;top:0;width:30px;height:3px;border-radius:2px;background:var(--ac)}
 .ringw{position:relative;display:grid;place-items:center}.ring{width:210px;height:210px}.ringw #tm{position:absolute;font-size:62px}
 .ringw.pulse{animation:pl .5s infinite alternate}@keyframes pl{to{transform:scale(1.05)}}
+#tp{font-size:14px;line-height:1.35;margin-top:6px}
+@media(max-height:720px){.ring{width:150px;height:150px}.ringw #tm{font-size:46px}#tp{font-size:13px;line-height:1.3;margin-top:4px}#nm{font-size:24px!important}#flash{min-height:30px;font-size:18px}}
 #anim{flex:1;min-height:0;max-height:none;height:auto}
 #flash{opacity:0;color:#fff;background:var(--ac);border-radius:14px;padding:4px 18px;width:max-content;margin:4px auto;font-size:20px;height:auto;min-height:34px;transition:opacity .3s}
 .nxc{background:var(--card);border-radius:16px;padding:10px 14px;text-align:center;font-weight:600}
@@ -65,7 +67,7 @@ nav button.on::before{content:"";position:absolute;top:0;width:30px;height:3px;b
  <div style="display:flex;justify-content:space-between;align-items:center" class="mut"><span id="pos"></span><span><span id="rnd"></span><button id="bA" class="d" style="min-height:40px;padding:0 12px;margin-left:8px">✕</button></span></div>
  <div id="flash"></div>
  <svg id="anim" viewBox="0 0 200 120" fill="none" stroke-width="6" stroke-linecap="round"><line x1="6" y1="113" x2="194" y2="113" style="stroke:var(--line)"/><g id="sk"></g></svg>
- <div style="text-align:center"><div id="nm" style="font:800 28px system-ui;letter-spacing:-.02em"></div><div id="vr" class="mut"></div></div>
+ <div style="text-align:center"><div id="nm" style="font:800 28px system-ui;letter-spacing:-.02em"></div><div id="vr" class="mut"></div><div id="tp" class="mut"></div></div>
  <div class="ringw" id="rw"><svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="rg" cx="60" cy="60" r="54" fill="none" stroke="var(--ac)" stroke-width="7" stroke-linecap="round" stroke-dasharray="339.3" transform="rotate(-90 60 60)"/></svg><div id="tm"></div></div><div id="fb" class="hide" style="margin:6px 0"></div>
  <div class="bar" style="margin:8px 0"><i id="pb" style="width:0"></i></div>
  <div class="nxc"><span id="nx"></span></div><div class="mut" style="text-align:center;font-size:14px;margin-top:6px" id="rem"></div>
@@ -92,9 +94,16 @@ const mir=a=>a.map((v,i)=>i%2?v:200-v);
 const RC0=[28,104,40,106,92,106,60,108,80,108,60,108,80,108,112,72,132,86,112,72,132,86],RC1=[28,104,40,106,92,98,60,108,80,108,60,108,80,108,104,58,122,70,104,58,122,70];
 const SR0=[150,98,136,102,80,104,152,100,174,98,152,100,174,98,52,104,24,106,52,104,24,106],SR1=[150,84,136,92,80,100,120,96,134,90,120,96,134,90,52,98,24,92,52,98,24,92];
 const HG=[142,58,128,60,82,66,138,62,148,58,138,62,148,58,96,90,98,112,96,90,98,112];
+// Bauch & Rumpf: Toter Käfer (DB), Curl-up (CU), Fahrrad-Crunch (BC), Vogel-Hund (BD), Bergsteiger (MC), Russischer Twist (RT); 0 = Start, 1 = Ende der Bewegung
+const DB0=[28,104,40,106,92,106,42,86,44,66,48,86,50,66,92,80,118,80,98,80,124,80],DB1=[28,104,40,106,92,106,26,92,8,88,48,86,50,66,92,80,118,80,124,98,154,102];
+const CU0=[28,104,40,106,92,106,60,108,78,109,60,108,78,109,118,84,128,106,130,108,168,108],CU1=[31,93,44,97,92,106,60,108,78,109,60,108,78,109,118,84,128,106,130,108,168,108];
+const BC0=[32,92,44,98,96,106,64,82,38,88,30,80,40,88,92,80,112,92,128,100,158,104],BC1=[32,92,44,98,96,106,30,80,40,88,64,82,38,88,128,100,158,104,92,80,112,92];
+const BD0=[121,78,110,74,58,74,110,92,110,108,116,92,116,108,58,108,26,108,62,108,30,108],BD1=[121,78,110,74,58,74,132,68,154,66,116,92,116,108,58,108,26,108,34,76,10,78];
+const MC0=[138,66,126,72,80,88,126,92,126,108,126,92,126,108,52,98,24,108,104,94,88,104],MC1=[138,66,126,72,80,88,126,92,126,108,126,92,126,108,104,94,88,104,52,98,24,108];
+const RT0=[100,60,100,74,100,106,118,84,132,96,118,84,132,96,90,86,88,108,110,86,112,108],RT1=mir(RT0);
 /* Übung: id (stabil, wird in Fortschritt und Verlauf gespeichert), name, type ('zeit' = Arbeitsdauer in Sekunden),
    variants (normal → schwerer, keine erleichterten Varianten), cap (Obergrenze der Arbeitsdauer in s), pose {a,b,per,fast} (zwei Posen, Sekunden je Bewegung,
-   fast = Faktor je Level), sides (optional: je Seite ein eigener Abschnitt, mir = gespiegelte Animation) */
+   fast = Faktor je Level), sides (optional: je Seite ein eigener Abschnitt, mir = gespiegelte Animation), tip (optional: Kurzbeschreibung, erscheint im Training) */
 const EXERCISES=[
  {id:'jumping-jacks',name:'Hampelmann',type:'zeit',variants:['Hampelmann','Hampelmann mit Hocke'],cap:45,pose:{a:JA,b:JB,per:1.1,fast:{P:.7}}},
  {id:'squats',name:'Kniebeuge',type:'zeit',variants:['Kniebeuge, volle Tiefe','Kniebeuge, 3 s Absenken, 1 s Pause unten'],cap:45,pose:{a:ST,b:SQ,per:2.6}},
@@ -107,23 +116,39 @@ const EXERCISES=[
  {id:'high-knees',name:'Kniehebelauf',type:'zeit',variants:['Kniehebelauf','Schneller Kniehebelauf'],cap:45,pose:{a:HA,b:HB,per:.9,fast:{P:.7}}},
  {id:'hip-hinge',name:'Good Morning',type:'zeit',variants:['Good Morning','Good Morning, 3 s Absenken','Einbeiniges Kreuzheben'],cap:45,pose:{a:ST,b:HG,per:3}},
  {id:'push-up-rotation',name:'Liegestütz mit Rotation',type:'zeit',variants:['Liegestütz mit Rotation','Rotation mit T-Stütz'],cap:45,pose:{a:U0,b:R1,per:3}},
- {id:'side-plank',name:'Seitstütz',type:'zeit',variants:['Seitstütz','Seitstütz, oberes Bein angehoben'],cap:60,pose:{a:S0,b:S1,per:3},sides:[{name:'Seitstütz links'},{name:'Seitstütz rechts',mir:true}]}
+ {id:'side-plank',name:'Seitstütz',type:'zeit',variants:['Seitstütz','Seitstütz, oberes Bein angehoben'],cap:60,pose:{a:S0,b:S1,per:3},sides:[{name:'Seitstütz links'},{name:'Seitstütz rechts',mir:true}]},
+ {id:'dead-bug',name:'Toter Käfer',type:'zeit',variants:['Toter Käfer','Toter Käfer, Beine gestreckt'],cap:45,pose:{a:DB0,b:DB1,per:3.4},tip:'Auf dem Rücken, Arme zur Decke, Knie über den Hüften. Gegenarm und Gegenbein langsam strecken, der untere Rücken bleibt am Boden.'},
+ {id:'mcgill-curl-up',name:'Curl-up nach McGill',type:'zeit',variants:['Curl-up nach McGill','Curl-up nach McGill, Ellbogen abgehoben'],cap:45,pose:{a:CU0,b:CU1,per:3},tip:'Auf dem Rücken, ein Knie angewinkelt, das andere Bein gestreckt, Hände unter dem unteren Rücken. Kopf und Schultern kurz anheben, der Nacken bleibt lang.'},
+ {id:'bicycle-crunch',name:'Fahrrad-Crunch',type:'zeit',variants:['Fahrrad-Crunch','Fahrrad-Crunch langsam, Beine tief'],cap:45,pose:{a:BC0,b:BC1,per:2.4},tip:'Hände am Kopf, Schultern angehoben. Den Ellbogen zum gegenüberliegenden Knie führen, das andere Bein streckt sich. Abwechselnd, ohne am Kopf zu ziehen.'},
+ {id:'bird-dog',name:'Vogel-Hund',type:'zeit',variants:['Vogel-Hund','Vogel-Hund, Ellbogen zu Knie'],cap:45,pose:{a:BD0,b:BD1,per:4},tip:'Vierfüßlerstand, Hände unter den Schultern. Gegenarm und Gegenbein waagerecht strecken, das Becken ruhig halten, kurz halten, dann die Seite wechseln.'},
+ {id:'mountain-climbers',name:'Bergsteiger',type:'zeit',variants:['Bergsteiger','Bergsteiger, schnell'],cap:45,pose:{a:MC0,b:MC1,per:1,fast:{P:.7}},tip:'Hochstütz, Hände unter den Schultern, der Körper bleibt gerade. Die Knie abwechselnd zur Brust ziehen, ohne das Becken anzuheben.'},
+ {id:'russian-twist',name:'Russischer Twist',type:'zeit',variants:['Russischer Twist','Russischer Twist, Füße angehoben'],cap:45,pose:{a:RT0,b:RT1,per:2.2},tip:'Sitzen, Oberkörper leicht zurück, Rücken gerade, Füße am Boden. Hände vor der Brust, den Oberkörper abwechselnd nach links und rechts drehen.'}
 ];
 /* Einheit: Übungen in Reihenfolge; pause = Sekunden Pause nach dem Abschnitt (bei sides: zwischen den Seiten; nach dem letzten Abschnitt keine) */
 const SESSIONS=[{id:'fit30-ganzkoerper',name:'Ganzkörper',items:[
  {ex:'jumping-jacks',pause:20},{ex:'squats',pause:20},{ex:'push-ups',pause:20},{ex:'reverse-crunches',pause:20},{ex:'glute-bridge',pause:20},{ex:'reverse-lunges',pause:25},
- {ex:'superman-rows',pause:20},{ex:'plank',pause:20},{ex:'high-knees',pause:25},{ex:'hip-hinge',pause:20},{ex:'push-up-rotation',pause:20},{ex:'side-plank',pause:20}]}];
-/* Programm: days = Tage in Reihenfolge ({rest:true} oder {session:id}); groups = Progressionsgruppen (jede Steigerung nimmt die nächste Gruppe);
+ {ex:'superman-rows',pause:20},{ex:'plank',pause:20},{ex:'high-knees',pause:25},{ex:'hip-hinge',pause:20},{ex:'push-up-rotation',pause:20},{ex:'side-plank',pause:20}]},
+ {id:'bauch-rumpf-einheit',name:'Bauch & Rumpf',items:[
+ {ex:'dead-bug',pause:20},{ex:'mcgill-curl-up',pause:20},{ex:'reverse-crunches',pause:20},{ex:'bicycle-crunch',pause:20},{ex:'glute-bridge',pause:20},{ex:'side-plank',pause:20},
+ {ex:'bird-dog',pause:20},{ex:'superman-rows',pause:20},{ex:'plank',pause:20},{ex:'mountain-climbers',pause:20},{ex:'russian-twist',pause:20}]}];
+/* Programm: desc/note = Beschreibung und Hinweis für die Auswahl; days = Tage in Reihenfolge ({rest:true} oder {session:id}); groups = Progressionsgruppen (jede Steigerung nimmt die nächste Gruppe);
    Arbeitsdauer in s: min = Untergrenze, base = Startdauer nach einer Runden- oder Variantenstufe, step = Schrittweite;
    rounds = höchste Rundenzahl, roundPause = Pause zwischen den Runden in s, r2at = Dauer, bei der die nächste Runde freigeschaltet wird (die Dauer fällt dann auf base zurück);
    levels = Startpunkte auf der gemeinsamen Leiter (s = Variante, w = Dauer in s, r = Runden) */
-const PROGRAMS=[{id:'fit30',name:'Fit30',
+const PROGRAMS=[{id:'fit30',name:'Fit30',desc:'Kraft und Ausdauer für den ganzen Körper',note:'',
  days:Array.from({length:30},(_,i)=>[5,9,13,18,22,27].includes(i+1)?{rest:true}:{session:'fit30-ganzkoerper'}),
  groups:[['push-ups','superman-rows','push-up-rotation','plank'],['squats','reverse-lunges','glute-bridge','hip-hinge'],['jumping-jacks','high-knees','reverse-crunches','side-plank']],
  min:20,base:30,step:5,rounds:2,roundPause:60,r2at:40,
- levels:{A:{s:0,w:30,r:1},F:{s:0,w:40,r:1},P:{s:1,w:30,r:2}}}];
+ levels:{A:{s:0,w:30,r:1},F:{s:0,w:40,r:1},P:{s:1,w:30,r:2}}},
+ {id:'bauch-rumpf',name:'Bauch & Rumpf',desc:'Bauch, Rücken und Rumpfstabilität',note:'Bei bekannten Rückenbeschwerden vorher abklären lassen. Curl-up und Russischer Twist dürfen übersprungen werden.',
+ days:Array.from({length:30},(_,i)=>[5,10,15,20,25,30].includes(i+1)?{rest:true}:{session:'bauch-rumpf-einheit'}),
+ groups:[['mcgill-curl-up','reverse-crunches','bicycle-crunch','russian-twist'],['dead-bug','bird-dog','plank','side-plank'],['glute-bridge','superman-rows','mountain-climbers']],
+ min:20,base:30,step:5,rounds:2,roundPause:60,r2at:40,
+ levels:{A:{s:0,w:30,r:1},F:{s:0,w:30,r:2},P:{s:1,w:30,r:2}}}];
 const EXI=Object.fromEntries(EXERCISES.map(x=>[x.id,x])),SEI=Object.fromEntries(SESSIONS.map(x=>[x.id,x]));
-const PR=PROGRAMS[0],ND=PR.days.length,NT=PR.days.filter(x=>x.session).length,isRest=d=>!!(PR.days[d-1]&&PR.days[d-1].rest);
+const PRI=Object.fromEntries(PROGRAMS.map(x=>[x.id,x])),progName=id=>PRI[id]?PRI[id].name:String(id||'');
+/* aktives Programm (genau eines, umschaltbar über useProgram); ND = Tage, NT = Trainingstage */
+let PR=PROGRAMS[0],ND=PR.days.length,NT=PR.days.filter(x=>x.session).length;const isRest=d=>!!(PR.days[d-1]&&PR.days[d-1].rest);
 /* ---------- Fortschritt (je Programm): Level, Stufe, Gruppenzeiger, Zähler, Runden r (ru = Stufe, auf der die letzte Runde dazukam), je Übung Variante s / Dauer w ---------- */
 let progress={},st=null;
 const progExIds=pr=>[...new Set(pr.days.filter(d=>d.session).flatMap(d=>SEI[d.session].items.map(i=>i.ex)))];
@@ -134,6 +159,8 @@ function normState(pr,x){const n=newState(pr,x&&LV.includes(x.level)?x.level:'F'
  if(Number.isInteger(x.r)&&x.r>=1)n.r=Math.min(x.r,pr.rounds);if(n.r<2||n.ru>n.stage)n.ru=0;
  progExIds(pr).forEach(id=>{const y=x.ex&&x.ex[id];if(y&&Number.isFinite(y.w))n.ex[id]={s:Math.min(Math.max(0,y.s|0),EXI[id].variants.length-1),w:y.w,pain:!!y.pain}});return n}
 progress[PR.id]=st=newState(PR,'F');
+// Programm aktivieren: Zustand aus dem gespeicherten Fortschritt (je Programm), sonst Startzustand
+function useProgram(id){PR=PRI[id]||PROGRAMS[0];ND=PR.days.length;NT=PR.days.filter(x=>x.session).length;st=progress[PR.id]=normState(PR,progress[PR.id])}
 const varOf=id=>EXI[id].variants[st.ex[id].s],wOf=id=>Math.max(PR.min,st.ex[id].w);
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 /* Abschnitte einer Einheit: Arbeit (t:'w') und Pause (t:'r'); k = Nummer des Arbeitsabschnitts in der Runde, rd = Runde (fehlt bei älteren Einheiten: 1), sd = Seite (-1 keine), n = Anzeigename, d = Sekunden, p = Pause danach;
@@ -239,12 +266,18 @@ const saveProg=()=>kvSet('progress',progress);
 const hAll=()=>tx('hist','readonly',s=>s.getAll()),hAdd=o=>tx('hist','readwrite',s=>s.add(o));
 /* ---------- App-Zustand ---------- */
 let hist=[],snd=true,theme='auto',tab='home',S=null,bootErr=null;
-const doneDays=()=>new Set(hist.filter(h=>h.status==='done').map(h=>h.day));
+/* Verlauf und Tageszähler gelten je Programm (programId); nur „ein Training pro Kalendertag“ gilt über alle Programme */
+const hp=()=>hist.filter(h=>h.programId===PR.id);
+const doneDays=()=>new Set(hp().filter(h=>h.status==='done').map(h=>h.day));
 const curDay=()=>{const D=doneDays();for(let d=1;d<=ND;d++)if(!isRest(d)&&!D.has(d))return d;return ND+1};
 /* Ein Training pro Kalendertag; Ruhetage dazwischen sind echte Tage (kein festes Startdatum, verpasste Tage verschieben nichts) */
 const dayKey=t=>{const x=new Date(t);return Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/864e5};
 const fmtD=t=>t.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
-function plan(now=new Date()){const d=curDay(),done=hist.filter(x=>x.status==='done'),last=done[done.length-1];
+function plan(now=new Date()){const p=planOwn(now);if(!p.ready||p.over)return p;
+ const o=hist.filter(x=>x.status==='done'&&x.programId!==PR.id).pop();
+ if(o&&dayKey(now)===dayKey(o.date))return{d:p.d,ready:false,last:o,off:0,rest:0,next:new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),restNo:0,other:true};
+ return p}
+function planOwn(now){const d=curDay(),done=hp().filter(x=>x.status==='done'),last=done[done.length-1];
  if(d>ND)return{d,ready:false,over:true};
  if(!last)return{d,ready:true};
  let rest=0;for(let r=last.day+1;r<d;r++)if(isRest(r))rest++;
@@ -290,7 +323,7 @@ function draw(){if(!S)return;const g=S.segs[S.si],isW=g.t==='w',r=Math.max(0,S.r
  $('tr').classList.toggle('rest',!isW);aniLv=S.lv;aniP=poseOf(isW?g:nx,S.lv);aniPlay=isW&&S.run;
  const rd=rdOf(g),R=nRounds(S.segs),wi=S.segs.slice(0,S.si+1).filter(x=>x.t==='w'&&rdOf(x)===rd).length;
  $('pos').textContent=isW?'Abschnitt '+wi+' von '+nWork(S.segs)/R:g.br?'Pause nach Runde '+rd:'Pause nach Abschnitt '+wi;$('rnd').textContent='Runde '+rd+' von '+R;
- $('nm').textContent=isW?g.n:'Pause';$('vr').textContent=isW?varOf(g.ex):'Gleich: '+nx.n;
+ $('nm').textContent=isW?g.n:'Pause';$('vr').textContent=isW?varOf(g.ex):'Gleich: '+nx.n;$('tp').textContent=EXI[(isW?g:nx).ex].tip||'';
  $('tm').textContent=fmt(r);$('rg').style.strokeDashoffset=339.3*(1-r/g.d);$('rw').classList.toggle('pulse',S.run&&r<=3&&r>0);
  $('nx').textContent=nx?'Nächste: '+nx.n+' · '+nx.d+' s':'Letzte Übung';
  const tot=segsDur(S.segs);let left=r;for(let i=S.si+1;i<S.segs.length;i++)left+=S.segs[i].d;
@@ -336,15 +369,26 @@ function vHome(){const d=curDay(),D=doneDays(),n=D.size,tr=NT-n;
  const nr=PR.days.map((x,i)=>x.rest?i+1:0).find(x=>x>(d>ND?ND:d));
  let h=bootErr?'<div class="card"><b>Daten nicht lesbar</b><br><span class="mut">Die gespeicherten Daten konnten nicht geöffnet werden. Es wurde nichts gelöscht. Bitte die App schließen und neu starten.</span></div>':'';if(S)h+=`<div class="card"><b>Unterbrochenes Training</b><br><span class="mut">Tag ${S.day} · noch ${fmt(S.remain/1000)} im aktuellen Abschnitt</span><br><br><button class="p" onclick="resumeUI()">Fortsetzen</button></div>`;
  if(d>ND)return h+'<h1>Geschafft.</h1><p class="mut">Alle Trainingstage des Programms sind abgeschlossen oder übersprungen.</p>';
- const lr=hist.filter(z=>z.status==='done'&&z.fb&&z.fb.r!==undefined).slice(-2),warn=lr.length==2&&lr[0].fb.r==2&&lr[1].fb.r==2?'<div class="card"><b>Hohe Belastung</b><br><span class="mut">Die letzten zwei Einheiten waren zu schwer. Erwäge eine leichtere Einheit: Senke die Stufe unter Mehr mit −.</span></div>':'';
+ const lr=hp().filter(z=>z.status==='done'&&z.fb&&z.fb.r!==undefined).slice(-2),warn=lr.length==2&&lr[0].fb.r==2&&lr[1].fb.r==2?'<div class="card"><b>Hohe Belastung</b><br><span class="mut">Die letzten zwei Einheiten waren zu schwer. Erwäge eine leichtere Einheit: Senke die Stufe unter Mehr mit −.</span></div>':'';
  const C=2*Math.PI*46,strip=Array.from({length:7},(_,i)=>d+i).filter(x=>x<=ND).map(x=>`<div class="pill ${x===d?'cur':''} ${isRest(x)?'rest':''}"><small>${isRest(x)?'Ruhe':'Tag'}</small><b>${x}</b></div>`).join('');
- const pl=plan();return h+`${pl.ready?`<h1>Tag ${d} von ${ND}</h1><div class="mut">Heute geplant · Stufe ${st.stage}</div>`:pl.restNo?`<h1>Ruhetag</h1><div class="mut">Tag ${pl.restNo} von ${ND} · Stufe ${st.stage}</div>`:`<h1>Heute erledigt</h1><div class="mut">Tag ${pl.last.day} von ${ND} · Stufe ${st.stage}</div>`}
+ const pl=plan();return h+`${pl.ready?`<h1>Tag ${d} von ${ND}</h1><div class="mut">Heute geplant · ${esc(PR.name)} · Stufe ${st.stage}</div>`:pl.restNo?`<h1>Ruhetag</h1><div class="mut">Tag ${pl.restNo} von ${ND} · ${esc(PR.name)} · Stufe ${st.stage}</div>`:pl.other?`<h1>Heute erledigt</h1><div class="mut">Heute schon trainiert: ${esc(progName(pl.last.programId))} · ${esc(PR.name)} wieder ab morgen</div>`:`<h1>Heute erledigt</h1><div class="mut">Tag ${pl.last.day} von ${ND} · ${esc(PR.name)} · Stufe ${st.stage}</div>`}
  <div class="card hero"><div class="ringw" style="flex:none"><svg viewBox="0 0 110 110" width="116" height="116"><circle cx="55" cy="55" r="46" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="55" cy="55" r="46" fill="none" stroke="var(--ac)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-n/NT)}" transform="rotate(-90 55 55)"/></svg><div style="position:absolute;text-align:center;line-height:1.1"><b style="font-size:28px">${n}</b><br><small class="mut">von ${NT}</small></div></div>
  <div style="flex:1"><b>Noch ${tr} Trainingstage</b><div class="mut" style="margin-top:6px">${nr?'Nächste Ruhe: Tag '+nr:'Keine Ruhetage mehr'}</div></div></div>
  <div class="strip">${strip}</div>${warn}
  <div class="mut" style="text-align:center;margin:14px 0">${fmt(durNow())} Min · ${expand(curSes()).length} Übungen · ${st.r===1?'1 Runde':st.r+' Runden'}<br><small>Aufwärmen und Abkühlen bitte außerhalb der App.</small></div>
  ${pl.ready?`<button class="p" onclick="startWorkout(${d})">Training starten</button>`:`<div class="card"><b>${pl.restNo?'Heute ist Ruhetag':'Heute bereits trainiert'}</b><br><span class="mut">Nächstes Training: Tag ${d} am ${fmtD(pl.next)}.${pl.restNo?'':pl.rest===1?' Morgen ist Ruhetag.':pl.rest>1?' Danach '+pl.rest+' Ruhetage.':''}</span></div>`}`}
 const lvSeg=()=>`<h2>Fitnesslevel</h2><div class="seg">${LV.map(l=>`<button class="${st.level===l?'on':''}" onclick="setLv('${l}')">${LVN[l]}</button>`).join('')}</div><p class="mut" style="font-size:14px">Du kannst das Level jederzeit wechseln. Gespeicherte Ergebnisse bleiben erhalten.</p>`;
+/* Programmauswahl: ein Programm ist aktiv, jedes behält seinen Fortschritt; ein neues Programm startet nach der Wahl des Levels */
+function durFor(pr,lv){const p0=PR,s0=st;PR=pr;st=newState(pr,lv);try{return segsDur(buildSegs(SEI[pr.days.find(x=>x.session).session]))}finally{PR=p0;st=s0}}
+window.progSheet=()=>{$('sh').innerHTML='<h1 style="font-size:28px">Programm wählen</h1>'+PROGRAMS.map(p=>{const x=progress[p.id],on=p.id===PR.id,n=expand(SEI[p.days.find(d=>d.session).session]).length,nt=p.days.filter(d=>d.session).length,
+  sub=on?'Aktiv · Stufe '+st.stage:x?'Stufe '+normState(p,x).stage+' · '+LVN[normState(p,x).level]:'Neu';
+  return `<button onclick="pickProg('${p.id}')" style="display:block;width:100%;text-align:left;background:var(--card);border-radius:20px;padding:14px 16px;margin:10px 0;min-height:76px;${on?'border:2px solid var(--ac)':'border:2px solid transparent'}"><b>${esc(p.name)}</b> <span class="mut" style="font-size:13px">· ${sub}</span><br><span class="mut" style="font-size:14px;font-weight:500">${esc(p.desc)}<br>${n} Übungen · ${nt} Trainingstage in ${p.days.length} Tagen</span></button>`}).join('')+'<p class="mut" style="font-size:14px">Jedes Programm behält seinen eigenen Fortschritt. Pro Kalendertag zählt ein Training, egal in welchem Programm.</p><button style="width:100%" onclick="closeSh()">Schließen</button>';$('sheet').classList.remove('hide')};
+window.pickProg=id=>{const p=PRI[id];if(!p||id===PR.id){closeSh();return}
+ if(S&&!confirm('Es gibt ein unterbrochenes Training ('+progName(S.pid)+'). Wechseln und das Training verwerfen?'))return;
+ if(progress[id])return setProg(id);
+ $('sh').innerHTML=`<h1 style="font-size:28px">${esc(p.name)}</h1><p class="mut">${esc(p.desc)}.${p.note?'<br>'+esc(p.note):''}</p><h2>Mit welchem Level starten?</h2><div style="display:grid;gap:10px">`+LV.map(l=>`<button onclick="startProg('${id}','${l}')" style="min-height:64px;text-align:left"><b>${LVN[l]}</b><br><span class="mut" style="font-size:14px;font-weight:500">${fmt(durFor(p,l))} Min · ${p.levels[l].r===1?'1 Runde':p.levels[l].r+' Runden'}</span></button>`).join('')+`</div><p class="mut" style="font-size:14px">Das Level lässt sich später unter Mehr ändern.</p><button style="width:100%" onclick="progSheet()">Zurück</button>`};
+window.startProg=(id,lv)=>{progress[id]=newState(PRI[id],lv);return setProg(id)};
+async function setProg(id){if(S){S=null;clearInterval(timer);await kvDel('session')}useProgram(id);await kvSet('active',id);await saveProg();closeSh();render()}
 window.resumeUI=()=>{unlock();openTr()};
 function vCal(){const D=doneDays(),c=plan().restNo||curDay(),R=PR.days.map((x,i)=>x.rest?i+1:0).filter(Boolean);
  return `<h1>Kalender</h1><p class="mut">${R.length} Ruhetage: ${R.join(', ')}</p><div class="cal">`+Array.from({length:ND},(_,i)=>{const d=i+1,r=isRest(d);
@@ -356,7 +400,7 @@ function dayDone(x){const sg=Array.isArray(x.segments)?x.segments:[],R=x.rounds|
  sg.forEach((g,i)=>{if(!g)return;const rd=Math.min(R,Math.floor(i/per)+1);if(R>1&&rd!==last){rows+=`<tr><td colspan="2"><b>Runde ${rd}</b></td></tr>`;last=rd}
   rows+=`<tr><td>${esc(g.ex)}<br><span class="mut" style="font-size:12px">${esc(g.variant)}</span></td><td>${g.done?esc(g.work)+' s':'<span class="mut">ausgelassen</span>'}</td></tr>`});
  return `<p class="mut">Absolviert am ${new Date(x.date).toLocaleDateString('de-DE')} · so trainiert</p><table><tr><th>Übung</th><th>Belastung</th></tr>${rows}</table><p class="mut">${nD} von ${x.count||sg.length} Übungen${R>1?' in '+R+' Runden':''} · aktive Zeit ${fmt(x.total||0)} · Status: absolviert</p>`}
-window.dayInfo=d=>{const se=sesOf(d),dn=doneDays().has(d),hx=dn?hist.filter(z=>z.status==='done'&&z.day===d).pop():null;let h=`<h1 style="font-size:28px">Tag ${d}</h1>`;
+window.dayInfo=d=>{const se=sesOf(d),dn=doneDays().has(d),hx=dn?hp().filter(z=>z.status==='done'&&z.day===d).pop():null;let h=`<h1 style="font-size:28px">Tag ${d}</h1>`;
  if(!se)h+='<p>Ruhetag. Vollständig trainingsfrei – Erholung gehört zum Programm.</p>';
  else if(hx)h+=dayDone(hx);
  else{const w=expand(se),R=st.r;h+=(R>1?`<p class="mut">${R} Runden · ${PR.roundPause} s Pause zwischen den Runden</p>`:'')+'<table><tr><th>Übung</th><th>Belastung</th><th>Pause</th></tr>'+w.map((x,k)=>`<tr><td>${k+1}. ${x.n}<br><span class="mut" style="font-size:12px">${varOf(x.ex)}</span></td><td>${wOf(x.ex)} s</td><td>${k<w.length-1?x.p+' s':R>1?PR.roundPause+' s':'–'}</td></tr>`).join('')+`</table><p class="mut">Gesamt ${fmt(segsDur(buildSegs(se)))} · Status: geplant</p>`;
@@ -364,17 +408,17 @@ window.dayInfo=d=>{const se=sesOf(d),dn=doneDays().has(d),hx=dn?hist.filter(z=>z
  const can=!!se&&d===curDay()&&!dn&&plan().ready;
  h+=`<div style="position:sticky;bottom:0;background:var(--bg);padding-top:12px;display:grid;gap:10px">${can?`<button class="p" onclick="closeSh();startWorkout(${d})">Training starten</button>`:`<div class="mut" style="text-align:center;font-size:14px">${!se?'':dn?'Bereits absolviert.':(d===curDay()?'Heute nicht möglich. Nächstes Training am '+fmtD(plan().next)+'.':'Nur zur Ansicht. Als Nächstes steht Tag '+curDay()+' an.')}</div>`}<button style="width:100%" onclick="closeSh()">Schließen</button></div>`;$('sh').innerHTML=h;$('sheet').classList.remove('hide')};
 window.closeSh=()=>$('sheet').classList.add('hide');
-function vHis(){const H=hist.slice().reverse(),dn=hist.filter(x=>x.status==='done'),RT=['Zu leicht','Richtig','Zu schwer'];
+function vHis(){const H=hist.slice().reverse(),all=hist.filter(x=>x.status==='done'),dn=hp().filter(x=>x.status==='done'),RT=['Zu leicht','Richtig','Zu schwer'],multi=new Set(hist.map(x=>x.programId)).size>1;
  const col=r=>r===0?'var(--ac)':r===2?'#E5484D':'var(--ok)',has=x=>x.fb&&x.fb.r!==undefined;
- const mins=Math.round(dn.reduce((a,x)=>a+x.total,0)/60),sp=dn.filter(x=>x.stage!==undefined);let line='';
- if(sp.length>1){const m=Math.max(1,...sp.map(x=>x.stage));line=`<h2>Belastungsstufe</h2><div class="card"><svg viewBox="0 0 300 60" style="width:100%"><polyline fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${sp.map((x,i)=>(i*300/(sp.length-1)).toFixed(1)+','+(55-x.stage/m*50).toFixed(1)).join(' ')}"/></svg></div>`}
+ const mins=Math.round(all.reduce((a,x)=>a+x.total,0)/60),sp=dn.filter(x=>x.stage!==undefined);let line='';
+ if(sp.length>1){const m=Math.max(1,...sp.map(x=>x.stage));line=`<h2>Belastungsstufe${multi?' · '+esc(PR.name):''}</h2><div class="card"><svg viewBox="0 0 300 60" style="width:100%"><polyline fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${sp.map((x,i)=>(i*300/(sp.length-1)).toFixed(1)+','+(55-x.stage/m*50).toFixed(1)).join(' ')}"/></svg></div>`}
  const rw=(n,s)=>`<tr><td>${n}</td><td>${s.segments.reduce((a,x)=>a+(x.work||0),0)} s</td><td>${fmt(s.total)}</td></tr>`;
- const cmp=dn.length>1?`<h2>Erste und letzte Einheit</h2><div class="card"><table><tr><th></th><th>Belastung</th><th>Dauer</th></tr>${rw('Erste',dn[0])}${rw('Letzte',dn[dn.length-1])}</table></div>`:'';
- const list=H.map(x=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><div><b>Tag ${x.day}</b> · ${new Date(x.date).toLocaleDateString('de-DE')}<br><span class="mut" style="font-size:14px">${x.segments.filter(s=>s.done).length}/${x.count||13} Übungen${(x.rounds||1)>1?' · '+x.rounds+' Runden':''}${x.status==='done'?'':x.status==='partial'?' · unvollständig':' · abgebrochen'}</span></div><div style="text-align:right"><b>${x.status==='aborted'?'–':fmt(x.total)}</b><br><span style="font-size:13px;color:${has(x)?col(x.fb.r):'var(--mut)'}">${has(x)?RT[x.fb.r]:''}</span></div></div>`).join('')||'<p class="mut">Noch keine Einheiten.</p>';
+ const cmp=dn.length>1?`<h2>Erste und letzte Einheit${multi?' · '+esc(PR.name):''}</h2><div class="card"><table><tr><th></th><th>Belastung</th><th>Dauer</th></tr>${rw('Erste',dn[0])}${rw('Letzte',dn[dn.length-1])}</table></div>`:'';
+ const list=H.map(x=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><div><b>Tag ${x.day}</b> · ${new Date(x.date).toLocaleDateString('de-DE')}${multi?' · '+esc(progName(x.programId)):''}<br><span class="mut" style="font-size:14px">${x.segments.filter(s=>s.done).length}/${x.count||13} Übungen${(x.rounds||1)>1?' · '+x.rounds+' Runden':''}${x.status==='done'?'':x.status==='partial'?' · unvollständig':' · abgebrochen'}</span></div><div style="text-align:right"><b>${x.status==='aborted'?'–':fmt(x.total)}</b><br><span style="font-size:13px;color:${has(x)?col(x.fb.r):'var(--mut)'}">${has(x)?RT[x.fb.r]:''}</span></div></div>`).join('')||'<p class="mut">Noch keine Einheiten.</p>';
  const k=(v,t)=>`<div class="card" style="margin:0"><b style="font-size:26px">${v}</b><br><span class="mut">${t}</span></div>`;
- return `<h1>Verlauf</h1><div class="stats">${k(dn.length,'Einheiten')}${k(mins,'Minuten')}${k(st.stage,'Stufe')}</div>${line}${cmp}<h2>Einheiten</h2>${list}`}
+ return `<h1>Verlauf</h1><div class="stats">${k(all.length,'Einheiten')}${k(mins,'Minuten')}${k(st.stage,'Stufe')}</div>${line}${cmp}<h2>Einheiten</h2>${list}`}
 function vSet(){const sw=(on,f)=>`<button class="sw ${on?'on':''}" onclick="${f}"><i></i></button>`;
- return `<h1>Mehr</h1><h2>Training</h2><div class="card"><div class="row" style="border:0"><div><b>Belastungsstufe ${st.stage}</b><br><span class="mut" style="font-size:13px">Dauer ${fmt(durNow())} · ${st.r===1?'1 Runde':st.r+' Runden'} · passt sich nach jeder Einheit an</span></div><div style="display:flex;gap:8px"><button onclick="stg(-1)">−</button><button onclick="stg(1)">+</button></div></div></div>${lvSeg()}
+ return `<h1>Mehr</h1><h2>Programm</h2><div class="card"><div class="row" style="border:0"><div><b>${esc(PR.name)}</b><br><span class="mut" style="font-size:13px">${esc(PR.desc)} · ${NT} Trainingstage in ${ND} Tagen</span></div><button onclick="progSheet()">Wechseln</button></div></div><h2>Training</h2><div class="card"><div class="row" style="border:0"><div><b>Belastungsstufe ${st.stage}</b><br><span class="mut" style="font-size:13px">Dauer ${fmt(durNow())} · ${st.r===1?'1 Runde':st.r+' Runden'} · passt sich nach jeder Einheit an</span></div><div style="display:flex;gap:8px"><button onclick="stg(-1)">−</button><button onclick="stg(1)">+</button></div></div></div>${lvSeg()}
  <h2>Ton und Anzeige</h2><div class="card"><div class="row"><span>Töne</span>${sw(snd,'tgSnd()')}</div><div class="row"><span>Ton testen</span><button onclick="testSnd()">Abspielen</button></div><div class="row" style="border:0"><span>Design</span><button onclick="tgTheme()">${{auto:'Automatisch',dark:'Dunkel',light:'Hell'}[theme]}</button></div></div>
  <h2>Daten</h2><div class="card"><div class="row"><span>Export (JSON)</span><button onclick="exp()">Export</button></div><div class="row" style="border:0"><span>Alle Daten löschen</span><button class="d" onclick="wipe()">Löschen</button></div></div>
  <p class="mut" style="font-size:13px">Alle Daten bleiben auf diesem Gerät. Keine Registrierung, keine Cloud, kein Tracking. Beim Wechsel in eine andere App pausiert das Training automatisch.</p>
@@ -382,14 +426,14 @@ function vSet(){const sw=(on,f)=>`<button class="sw ${on?'on':''}" onclick="${f}
 window.testSnd=()=>{unlock().then(()=>{if(!snd){alert('Töne sind ausgeschaltet.');return}cue('ws');setTimeout(()=>cue('we'),900);setTimeout(()=>cue('fin'),1800);setTimeout(()=>alert('Gehört: Start, Ende, Trainingsende.\nAudio-Status: '+(AC?AC.state:'nicht verfügbar')+' · Stummschleife: '+(HA_&&!HA_.paused?'läuft':'aus')+' · Ausgabe: '+(useAC()?'WebAudio':'Ersatzweg')),3200)})};
 window.tgSnd=()=>{snd=!snd;kvSet('snd',snd);unlock();if(snd)beep(880);render()};
 window.tgTheme=()=>{theme={auto:'dark',dark:'light',light:'auto'}[theme];kvSet('theme',theme);applyTheme();render()};
-const exportData=()=>({app:'Fit30',format:3,exported:new Date().toISOString(),progress,history:hist});
+const exportData=()=>({app:'Fit30',format:3,exported:new Date().toISOString(),active:PR.id,progress,history:hist});
 window.exp=async()=>{const blob=new Blob([JSON.stringify(exportData(),null,1)],{type:'application/json'});const f=new File([blob],'fit30-export.json',{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){}}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fit30-export.json';a.click()};
 window.wipe=async()=>{if(!confirm('Wirklich alle Trainingsdaten löschen?'))return;const d=await db;d.close();indexedDB.deleteDatabase('fit30');location.reload()};
 /* ---------- Start ---------- */
-(async()=>{try{progress=(await kvGet('progress'))||{};st=progress[PR.id]=normState(PR,progress[PR.id]);snd=(await kvGet('snd'))!==false;theme=(await kvGet('theme'))||'auto';hist=await hAll();
- const s=await kvGet('session');if(s&&(s.v===3||s.v===4)){S=s;S.run=false}else if(s)await kvDel('session');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){bootErr=e;console.warn(e)}
+(async()=>{try{progress=(await kvGet('progress'))||{};useProgram(await kvGet('active'));snd=(await kvGet('snd'))!==false;theme=(await kvGet('theme'))||'auto';hist=await hAll();
+ const s=await kvGet('session');if(s&&(s.v===3||s.v===4)&&PRI[s.pid]){S=s;S.run=false;if(s.pid!==PR.id){useProgram(s.pid);kvSet('active',s.pid)}}else if(s)await kvDel('session');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){bootErr=e;console.warn(e)}
  applyTheme();render();
  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script></body></html>
