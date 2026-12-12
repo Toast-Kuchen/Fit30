@@ -1285,12 +1285,14 @@ if (browser) {
       });
       assert(!r.length, r.join(' | '));
       // Gesundheitshinweis: erst lesen, dann Level wählen; danach nie wieder
-      let t = await p.evaluate(() => { progSheet(); return document.getElementById('sh').innerText.replace(/\s+/g, ' '); });
-      assert(/HIT Ganzkörper · Neu/.test(t) && /12 Übungen · 13 Trainingstage in 30 Tagen/.test(t), 'Programmliste: ' + t);
+      let t = await p.evaluate(() => [...document.querySelectorAll('#m .pc')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()).join(' | '));
+      assert(/HIT Ganzkörper Neu · Level wählen/.test(t), 'Programmkarten auf der Startseite: ' + t);
       t = await p.evaluate(() => { pickProg('bauch-rumpf'); return document.getElementById('sh').innerText.replace(/\s+/g, ' '); });
       assert(/Mit welchem Level starten\?/.test(t) && !/Bitte vorher lesen/.test(t), 'Bauch & Rumpf hat keinen Hinweis: ' + t);
       t = await p.evaluate(() => { pickProg('hit-ganzkoerper'); return { txt: document.getElementById('sh').innerText.replace(/\s+/g, ' '), hidden: document.getElementById('sheet').classList.contains('hide'), id: PR.id }; });
       assert(!t.hidden && t.id === 'fit30' && /Bitte vorher lesen/.test(t.txt) && /Brustschmerz/.test(t.txt) && /Gelesen, weiter/.test(t.txt) && !/Mit welchem Level/.test(t.txt), 'Hinweis vor der Level-Wahl: ' + JSON.stringify(t));
+      t = await p.evaluate(() => { [...document.querySelectorAll('#sh button')].find((b) => /Abbrechen/.test(b.textContent)).click(); return { hidden: document.getElementById('sheet').classList.contains('hide'), has: !!progress['hit-ganzkoerper'] }; });
+      assert(t.hidden && !t.has, 'Abbrechen im Hinweisblatt schließt das Blatt, kein Fortschritt: ' + JSON.stringify(t));
       t = await p.evaluate(() => { levelSheet('hit-ganzkoerper'); return document.getElementById('sh').innerText.replace(/\s+/g, ' '); });
       assert(/Anfänger 7:50 Min · 1 Runde/.test(t) && /Fortgeschritten 17:10 Min · 2 Runden/.test(t) && /Profi 26:30 Min · 3 Runden/.test(t) && /Gesteigert wird über Runden/.test(t), 'Level-Wahl: ' + t);
       await p.evaluate(() => startProg('hit-ganzkoerper', 'F')); await p.waitForFunction(() => PR.id === 'hit-ganzkoerper', { timeout: 8000 });
