@@ -611,6 +611,7 @@ if (browser) {
           const p = x.pose; chk(p && p.per > 0, x.id + ': Tempo');
           for (const k of ['a', 'b']) chk(p && p[k].length === 22 && p[k].every((v, i) => Number.isFinite(v) && v >= 0 && v <= (i % 2 ? 120 : 200)), `${x.id}: Pose ${k} (22 Zahlen im Bild)`);
           if (x.sides) chk(x.sides.length === 2 && x.sides.every((s) => s.name), x.id + ': Seiten');
+          chk(typeof x.tip === 'string' && x.tip.length >= 40 && x.tip.length <= 220 && !/[<>&]/.test(x.tip), x.id + ': Kurzbeschreibung fehlt oder ist unpassend (40 bis 220 Zeichen, ohne <, > und &)');
         }
         for (const se of SESSIONS) for (const it of se.items) { chk(EXI[it.ex], se.id + ': unbekannte Übung ' + it.ex); chk(Number.isInteger(it.pause) && it.pause > 0, se.id + ': Pause ' + it.ex); }
         for (const pr of PROGRAMS) {
@@ -1155,7 +1156,7 @@ if (browser) {
     } finally { await a.ctx.close(); }
   });
 
-  await test('B34', 'Training zeigt die Kurzbeschreibung der Übung (bei Arbeit die laufende, bei Pause die nächste); Übungen ohne Beschreibung zeigen nichts', async () => {
+  await test('B34', 'Training zeigt die Kurzbeschreibung jeder Übung (bei Arbeit die laufende, bei Pause die nächste), auch auf dem kleinsten Bildschirm; fehlt sie, bleibt das Feld leer', async () => {
     const a = await freshApp();
     try {
       const p = a.page;
@@ -1168,12 +1169,76 @@ if (browser) {
       assert((await g('nm')) === 'Pause' && (await g('vr')) === 'Gleich: Curl-up nach McGill' && (await g('tp')) === (await tip('mcgill-curl-up')), 'Pause: ' + (await g('tp')));
       const vis = await p.evaluate(() => { const r = document.getElementById('tp').getBoundingClientRect(), c = document.querySelector('#tr .ctl').getBoundingClientRect(); return { top: r.top, h: r.height, ctlBottom: c.bottom, vh: innerHeight }; });
       assert(vis.h > 0 && vis.ctlBottom <= vis.vh + 1, 'Beschreibung und Knöpfe müssen auf den Bildschirm passen: ' + JSON.stringify(vis));
-      await p.evaluate(() => { S.si = 0; S.run = false; S.segs[0].ex = 'plank'; draw(); });   // Übung ohne Beschreibung
+      // alle Übungen auf dem kleinsten gängigen Bildschirm (375 × 667): Beschreibung sichtbar, Knöpfe nicht abgeschnitten
+      await p.setViewport({ width: 375, height: 667 });
+      const small = await p.evaluate(() => {
+        const bad = [];
+        for (const e of EXERCISES) {
+          if (!st.ex[e.id]) st.ex[e.id] = { s: 0, w: 30 };   // Übung gehört nicht zu diesem Programm: nur für die Anzeige ergänzen
+          S.si = 0; S.run = false; S.segs[0].ex = e.id; S.segs[0].n = e.name; draw();
+          const t = document.getElementById('tp'), c = document.querySelector('#tr .ctl').getBoundingClientRect();
+          if (t.textContent !== e.tip || !e.tip || t.getBoundingClientRect().height <= 0 || c.bottom > innerHeight + 1) bad.push(e.id + ' (Knöpfe bis ' + Math.round(c.bottom) + ' von ' + innerHeight + ')');
+        }
+        return { bad, n: EXERCISES.length };
+      });
+      assert(small.bad.length === 0 && small.n === 18, 'Beschreibung oder Knöpfe passen nicht auf 375 × 667: ' + small.bad.join(', '));
+      await p.evaluate(() => { EXI.plank.tip = ''; S.si = 0; S.run = false; S.segs[0].ex = 'plank'; draw(); });   // Übung ohne Beschreibung (künstlich)
       assert((await g('tp')) === '', 'Übung ohne Beschreibung zeigt nichts: ' + (await g('tp')));
       assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
-      return 'Arbeit, Pause, ohne Beschreibung, passt auf den Bildschirm';
+      return 'Arbeit, Pause, alle 18 Übungen passen auf 375 × 667, ohne Beschreibung bleibt das Feld leer';
     } finally { await a.ctx.close(); }
   });
+  await test('B35', 'Startseite: Programmübersicht zeigt jedes Programm mit Stand; Antippen öffnet es, ein neues Programm führt zur Level-Wahl; bei vielen Programmen scrollbar, das aktive ist sichtbar', async () => {
+    const a = await freshApp();
+    try {
+      const p = a.page;
+      await p.setViewport({ width: 375, height: 667 });
+      const cards = () => p.evaluate(() => [...document.querySelectorAll('#m .pc')].map((b) => { const r = b.getBoundingClientRect(); return { id: b.getAttribute('onclick').match(/'(.+)'/)[1], on: b.classList.contains('on'), pressed: b.getAttribute('aria-pressed'), t: b.innerText.replace(/\s+/g, ' ').trim(), w: r.width, h: r.height, left: r.left, right: r.right, bar: b.querySelector('.bar i').style.width }; }));
+      const geo = () => p.evaluate(() => { const v = document.querySelector('#m .pov'); return { sw: v.scrollWidth, cw: v.clientWidth, page: document.documentElement.scrollWidth, vw: innerWidth, btn: !!document.querySelector('#m button.p'), h1: document.querySelector('#m h1').textContent, sub: document.querySelector('#m h1 + .mut').textContent, sheetHidden: document.getElementById('sheet').classList.contains('hide') }; });
+      // Start: Fit30 aktiv, Bauch & Rumpf neu
+      let c = await cards(), g = await geo();
+      assert(c.length === 2 && c[0].id === 'fit30' && c[0].on && c[0].pressed === 'true' && !c[1].on && c[1].pressed === 'false', 'Karten: ' + JSON.stringify(c));
+      assert(c[0].t === 'Fit30 0 von 24 · Stufe 0' && c[1].t === 'Bauch & Rumpf Neu · Level wählen' && c[0].bar === '0%', 'Texte: ' + c.map((x) => x.t).join(' | '));
+      assert(c.every((x) => x.h >= 44 && x.w >= 140) && g.sw <= g.cw && g.page <= g.vw, 'zwei Karten passen nebeneinander, ohne seitliches Scrollen: ' + JSON.stringify({ c, g }));
+      assert(/Tag 1 von 30/.test(g.h1) && g.btn, 'Startseite zeigt weiter das aktive Programm mit Startknopf: ' + g.h1);
+      // Neues Programm antippen: Level-Wahl (auch von der Startseite aus sichtbar), Zurück führt zur Liste
+      let t = await p.evaluate(() => { document.querySelectorAll('#m .pc')[1].click(); return { txt: document.getElementById('sh').innerText.replace(/\s+/g, ' '), hidden: document.getElementById('sheet').classList.contains('hide'), id: PR.id }; });
+      assert(!t.hidden && t.id === 'fit30' && /Bauch & Rumpf/.test(t.txt) && /Mit welchem Level starten\?/.test(t.txt) && /Anfänger 9:40 Min/.test(t.txt), 'Level-Wahl vom Start aus: ' + JSON.stringify(t));
+      await p.evaluate(() => { [...document.querySelectorAll('#sh button')].find((b) => /Anfänger/.test(b.textContent)).click(); });
+      await p.waitForFunction(() => PR.id === 'bauch-rumpf' && document.getElementById('sheet').classList.contains('hide'), { timeout: 8000 });
+      c = await cards(); g = await geo();
+      assert(c[1].on && !c[0].on && c[1].t === 'Bauch & Rumpf 0 von 24 · Stufe 0' && /Bauch & Rumpf · Stufe 0/.test(g.sub), 'nach der Wahl: ' + JSON.stringify({ c, sub: g.sub }));
+      // Ein Training in Bauch & Rumpf: Stand und Balken wandern, Fit30 bleibt
+      await trainAll(p); await feedback(p, [0, 0, 0]);
+      c = await cards();
+      assert(c[1].t === 'Bauch & Rumpf 1 von 24 · Stufe 1' && c[1].bar === '4%' && c[0].t === 'Fit30 0 von 24 · Stufe 0', 'nach einem Training: ' + JSON.stringify(c));
+      // Fit30 antippen: wechselt sofort, ohne Blatt, Stand des anderen bleibt sichtbar
+      await p.evaluate(() => document.querySelectorAll('#m .pc')[0].click());
+      await p.waitForFunction(() => PR.id === 'fit30', { timeout: 8000 });
+      c = await cards(); g = await geo();
+      assert(c[0].on && !c[1].on && g.sheetHidden && /Heute erledigt/.test(g.h1) && /Heute schon trainiert: Bauch & Rumpf/.test(g.sub), 'Wechsel zu Fit30: ' + JSON.stringify({ c: c.map((x) => x.t), g }));
+      // Das aktive Programm antippen ändert nichts
+      await p.evaluate(() => document.querySelectorAll('#m .pc')[0].click()); await sleep(200);
+      assert((await p.evaluate(() => PR.id)) === 'fit30', 'aktives Programm bleibt');
+      // Abgeschlossenes Programm
+      await p.evaluate(() => { for (let d = 1; d <= 24; d++) hist.push({ programId: 'fit30', status: 'done', day: d, date: new Date().toISOString(), total: 700, segments: [], count: 13, rounds: 1 }); render(); });
+      c = await cards();
+      assert(c[0].t === 'Fit30 Abgeschlossen' && c[0].bar === '100%', 'Abgeschlossen: ' + c[0].t + ' ' + c[0].bar);
+      await p.evaluate(() => { hist = hist.filter((h) => h.programId !== 'fit30'); render(); });
+      // Viele Programme: Leiste scrollt, das aktive Programm liegt im sichtbaren Bereich, Namen sind abgeschnitten statt umgebrochen
+      await p.evaluate(() => {
+        for (const [id, nm] of [['hit', 'HIT Ganzkörper'], ['beine', 'Beine & Gesäß'], ['ruecken', 'Rücken & Schultern'], ['beweglich', 'Beweglichkeit']]) { const cp = JSON.parse(JSON.stringify(PRI['bauch-rumpf'])); cp.id = id; cp.name = nm; PROGRAMS.push(cp); PRI[id] = cp; }
+        progress.beweglich = newState(PRI.beweglich, 'A'); useProgram('beweglich'); render();
+      });
+      c = await cards(); g = await geo();
+      const act = c.find((x) => x.on);
+      assert(c.length === 6 && act.id === 'beweglich' && g.sw > g.cw && g.page <= g.vw, 'sechs Programme, Leiste scrollbar, Seite nicht: ' + JSON.stringify(g));
+      assert(act.left >= 0 && act.right <= g.vw && c.every((x) => x.h >= 44 && Math.abs(x.h - c[0].h) < 1), 'aktives Programm sichtbar, Karten gleich hoch: ' + JSON.stringify(c.map((x) => [x.id, Math.round(x.left), Math.round(x.right), Math.round(x.h)])));
+      assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
+      return 'zwei Karten ohne Scrollen, Level-Wahl, Wechsel, Abgeschlossen, sechs Programme scrollbar';
+    } finally { await a.ctx.close(); }
+  });
+
 }
 
 if (browser) await browser.close();
