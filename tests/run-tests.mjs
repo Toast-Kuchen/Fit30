@@ -12,6 +12,7 @@
 // (auch auf Mac/Windows), alle Antworten mit "Cache-Control: max-age=600".
 import http from 'node:http';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -655,7 +656,7 @@ if (browser) {
       await a.page.waitForFunction(() => /Gespeichert/.test(document.getElementById('sh').innerText), { timeout: 5000 });
       const live = await a.page.evaluate(() => ({ st: JSON.parse(JSON.stringify(st)), exp: exportData() }));
       assert(live.st.stage === 1 && live.st.r === 2 && live.st.ru === 1, 'Stufe nach „Zu leicht + Sauber“ (Fortgeschritten steht an der Runde 2): ' + JSON.stringify([live.st.stage, live.st.r, live.st.ru]));
-      assert(live.exp.format === 3 && live.exp.progress.fit30.stage === 1 && live.exp.history.length === 1 && live.exp.history[0].programId === 'fit30', 'Export: ' + Object.keys(live.exp).join());
+      assert(live.exp.format === 4 && live.exp.version === (await a.page.evaluate(() => VERSION)) && live.exp.custom.v === 1 && live.exp.progress.fit30.stage === 1 && live.exp.history.length === 1 && live.exp.history[0].programId === 'fit30', 'Export: ' + Object.keys(live.exp).join());
       await a.page.reload({ waitUntil: 'load' }); await waitApp(a.page);
       const after = await a.page.evaluate(() => ({ st: JSON.parse(JSON.stringify(st)), h: hist.map((x) => ({ pid: x.programId, sid: x.sessionId, count: x.count, ids: x.segments.every((s) => s.exerciseId), rounds: x.rounds, ch: x.changes.length > 0, stage: x.stage, status: x.status })) }));
       assert(canon(after.st) === canon(live.st), 'Fortschritt nach Neustart anders');
@@ -1654,6 +1655,110 @@ if (browser) {
       assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
       return 'gleiche Breite 45 % (mindestens 160 px) und Höhe, Umbruch, lange Namen gekürzt';
     } finally { await a.ctx.close(); }
+  });
+
+  await test('B43', 'Import: Exportdatei (Format 3 und 4) wird geprüft und repariert, mit Vorschau und Rückfrage eingespielt (alles oder nichts), der Stand davor ist gesichert und wiederherstellbar; Export trägt Format 4 mit eigenen Inhalten', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fit30-imp-'));
+    const a = await freshApp(), b = await freshApp();
+    try {
+      const snap = (pg) => pg.evaluate(() => { const e = exportData(); delete e.exported; return JSON.stringify(e); });
+      const sheetText = (pg) => pg.evaluate(() => document.getElementById('sh').innerText.replace(/\s+/g, ' '));
+      const sheetBtn = (pg, re) => pg.evaluate((s) => { const x = [...document.querySelectorAll('#sh button')].find((e) => new RegExp(s).test(e.textContent)); if (!x) return false; x.click(); return true; }, re.source);
+      const sheetWait = (pg, re) => pg.waitForFunction((s) => !document.getElementById('sheet').classList.contains('hide') && new RegExp(s).test(document.getElementById('sh').innerText), { timeout: 8000 }, re.source);
+      // Stand A (Quelle): Fit30 einmal trainiert, danach Bauch & Rumpf einmal trainiert
+      await trainAll(a.page); await feedback(a.page, [0, 0, 0]); await yesterday(a.page);
+      await a.page.evaluate(() => startProg('bauch-rumpf', 'A')); await a.page.waitForFunction(() => PR.id === 'bauch-rumpf', { timeout: 8000 });
+      await trainAll(a.page); await feedback(a.page, [0, 0, 0]);
+      const fileA = path.join(dir, 'a.json');
+      fs.writeFileSync(fileA, await a.page.evaluate(() => JSON.stringify(exportData())));
+      const sA = JSON.parse(await snap(a.page));
+      assert(sA.format === 4 && sA.version && sA.custom.v === 1 && Array.isArray(sA.custom.exercises) && sA.history.length === 2 && sA.active === 'bauch-rumpf' && Object.keys(sA.progress).sort().join() === 'bauch-rumpf,fit30', 'Export Format 4: ' + Object.keys(sA).join());
+      // Stand B (Ziel): nur Fit30, einmal trainiert, gestern
+      const p = b.page;
+      await trainAll(p); await feedback(p, [0, 0, 0]); await yesterday(p);
+      const sB = await snap(p);
+      assert(JSON.parse(sB).history.length === 1, 'B hat einen Eintrag');
+      // Mehr: Import-Zeile da, Wiederherstellen noch nicht
+      let t = await p.evaluate(() => { go('set'); return document.getElementById('m').innerText.replace(/\s+/g, ' '); });
+      assert(/Export \(JSON\)/.test(t) && /Import \(JSON\)/.test(t) && !/Sicherung/.test(t), 'Mehr: ' + t.slice(0, 400));
+      const accept = await p.evaluate(() => document.getElementById('impf').accept);
+      assert(/json/.test(accept), 'Dateiauswahl nimmt JSON: ' + accept);
+      const choose = async (file) => { const [fc] = await Promise.all([p.waitForFileChooser(), p.evaluate(() => document.querySelector('#m button[onclick*="impf"]').click())]); await fc.accept([file]); };
+      // Unbrauchbare Dateien: Meldung, nichts verändert
+      const junk = path.join(dir, 'junk.json'); fs.writeFileSync(junk, 'das ist kein json {');
+      await choose(junk); await sheetWait(p, /Import nicht möglich/);
+      t = await sheetText(p); assert(/kein gültiges JSON/.test(t) && /nichts verändert/.test(t), 'Meldung bei Müll: ' + t);
+      await sheetBtn(p, /Schließen/);
+      const other = path.join(dir, 'other.json'); fs.writeFileSync(other, JSON.stringify({ app: 'Etwas anderes', format: 4 }));
+      await choose(other); await sheetWait(p, /Import nicht möglich/);
+      t = await sheetText(p); assert(/keine Fit30-Exportdatei/.test(t), 'Meldung bei fremder Datei: ' + t);
+      await sheetBtn(p, /Schließen/);
+      assert((await snap(p)) === sB, 'nach unbrauchbaren Dateien unverändert');
+      // Gültige Datei: Vorschau, Abbrechen ändert nichts
+      await choose(fileA); await sheetWait(p, /Daten importieren\?/);
+      t = await sheetText(p);
+      assert(/Fit30 1 von 24 · Stufe 1/.test(t) && /Bauch & Rumpf 1 von 24 · Stufe 1/.test(t) && /Verlauf 2 Einträge/.test(t) && /Alle jetzigen Daten auf diesem Gerät werden ersetzt/.test(t) && /Jetzt importieren/.test(t), 'Vorschau: ' + t);
+      await sheetBtn(p, /Abbrechen/);
+      assert((await snap(p)) === sB && !(await p.evaluate(() => kvGet('preimport'))), 'Abbrechen ändert nichts und legt keine Sicherung an');
+      // Importieren: Stand A ist da, auch nach Neustart; der Stand B ist gesichert
+      await choose(fileA); await sheetWait(p, /Daten importieren\?/); await sheetBtn(p, /Jetzt importieren/); await sheetWait(p, /Importiert/);
+      assert(canon(JSON.parse(await snap(p))) === canon(sA), 'Stand nach dem Import gleich dem Export');
+      let u = await p.evaluate(() => ({ pid: PR.id, h: hist.length, nav: document.getElementById('m').innerText.replace(/\s+/g, ' '), pre: preAt > 0 }));
+      assert(u.pid === 'bauch-rumpf' && u.h === 2 && u.pre && /Sicherung/.test(u.nav), 'nach dem Import: ' + JSON.stringify(u));
+      await p.reload({ waitUntil: 'load' }); await waitApp(p);
+      assert(canon(JSON.parse(await snap(p))) === canon(sA), 'Stand nach Neustart gleich dem Export');
+      const pre = await p.evaluate(() => kvGet('preimport'));
+      assert(pre && canon({ active: pre.active, progress: pre.progress, history: pre.history, custom: pre.custom }) === canon((({ active, progress, history, custom }) => ({ active, progress, history, custom }))(JSON.parse(sB))), 'Sicherung enthält den Stand von vorher');
+      // Wiederherstellen: Stand B zurück, Sicherung weg
+      await p.evaluate(() => go('set')); await p.evaluate(() => [...document.querySelectorAll('#m button')].find((x) => /Wiederherstellen/.test(x.textContent)).click());
+      await sheetWait(p, /Stand wiederherstellen\?/); await sheetBtn(p, /^Wiederherstellen$/); await sheetWait(p, /Wiederhergestellt/);
+      assert((await snap(p)) === sB && !(await p.evaluate(() => kvGet('preimport'))), 'Stand B zurück, Sicherung gelöscht');
+      await p.reload({ waitUntil: 'load' }); await waitApp(p);
+      assert((await snap(p)) === sB, 'Stand B nach Neustart');
+      t = await p.evaluate(() => { go('set'); return document.getElementById('m').innerText; });
+      assert(!/Sicherung/.test(t), 'keine Wiederherstellen-Zeile mehr');
+      // Unterbrochenes Training wird beim Import verworfen
+      await p.evaluate(async () => { await startWorkout(curDay()); });
+      assert(await p.evaluate(() => !!S), 'Training läuft');
+      await p.evaluate(() => { closeSh(); document.getElementById('tr').classList.add('hide'); go('set'); });
+      await choose(fileA); await sheetWait(p, /Daten importieren\?/);
+      assert(/Das unterbrochene Training wird verworfen/.test(await sheetText(p)), 'Hinweis auf das unterbrochene Training');
+      await sheetBtn(p, /Jetzt importieren/); await sheetWait(p, /Importiert/);
+      u = await p.evaluate(async () => ({ s: S, k: await kvGet('session') }));
+      assert(u.s === null && u.k === undefined, 'Training verworfen: ' + JSON.stringify(u));
+      // Prüfen und Reparieren (reine Funktion)
+      const chk = await p.evaluate(() => {
+        const base = { app: 'Fit30', format: 4, active: 'fit30', progress: {}, history: [] }, out = {};
+        for (const [k, v] of Object.entries({ nix: null, zahl: 5, fremd: { app: 'x' }, neuer: { ...base, format: 9 }, alt: { ...base, format: 2 }, ohneVerlauf: { app: 'Fit30', format: 4, progress: {} }, ohneFortschritt: { app: 'Fit30', format: 4, history: [] } })) { const r = parseImport(v); out[k] = r.ok ? 'ok' : r.error; }
+        const seg = [{ ex: 'Plank', done: true }], good = (id, extra) => ({ programId: 'fit30', status: 'done', day: 1, date: new Date().toISOString(), total: 600, segments: seg, count: 13, rounds: 1, id, ...extra });
+        const r = parseImport({ ...base, active: 'gibt-es-nicht', format: 3,
+          progress: { fit30: { level: 'X', stage: -5, ptr: 99, rc: 'a', ex: { plank: { s: 99, w: 'viel' } } }, nope: { stage: 3 }, 'bauch-rumpf': 5, 'u-test': { stage: 2 } },
+          history: [good(1), good(1), good(7), good(undefined, { status: 'kaputt' }), good(undefined, { day: 0 }), good(undefined, { date: 'gestern' }), good(undefined, { segments: 'x' }), good(undefined, { programId: 5 }), 5, null] });
+        out.rep = r.ok ? { active: r.data.active, lv: r.data.progress.fit30.level, stage: r.data.progress.fit30.stage, ptr: r.data.progress.fit30.ptr, rc: r.data.progress.fit30.rc, keys: Object.keys(r.data.progress).sort().join(), n: r.data.history.length, ids: r.data.history.map((h) => h.id).join(), skipP: r.info.skipP, skipH: r.info.skipH, cu: r.data.custom } : r.error;
+        const c = parseImport({ ...base, custom: { exercises: [{ id: 'u-a', name: 'A' }, { id: 'x' }, 7], programs: 'nope', sessions: [{ id: 'u-s' }], archived: [null] } });
+        out.cu = c.ok ? JSON.stringify(c.data.custom) : c.error;
+        return out;
+      });
+      assert(chk.nix === 'Das ist keine Fit30-Exportdatei.' && chk.zahl === chk.nix && chk.fremd === chk.nix, 'fremde Dateien: ' + JSON.stringify(chk));
+      assert(/neueren Version/.test(chk.neuer) && /Format 9/.test(chk.neuer) && /nicht unterstützt/.test(chk.alt) && /unvollständig/.test(chk.ohneVerlauf) && /unvollständig/.test(chk.ohneFortschritt), 'Formate: ' + JSON.stringify(chk));
+      assert(chk.rep.active === 'fit30' && chk.rep.lv === 'F' && chk.rep.stage === 0 && chk.rep.ptr === 0 && chk.rep.rc === 0 && chk.rep.keys === 'fit30,u-test', 'Fortschritt repariert, unbekannte Programme übersprungen: ' + JSON.stringify(chk.rep));
+      assert(chk.rep.n === 3 && chk.rep.ids === '1,,7' && chk.rep.skipP === 2 && chk.rep.skipH === 7 && canon(chk.rep.cu) === canon({ v: 1, exercises: [], sessions: [], programs: [], archived: [] }), 'Verlauf geprüft, doppelte Nummer entfernt, Format 3 ohne eigene Inhalte: ' + JSON.stringify(chk.rep));
+      assert(canon(JSON.parse(chk.cu)) === canon({ v: 1, exercises: [{ id: 'u-a', name: 'A' }], sessions: [{ id: 'u-s' }], programs: [], archived: [] }), 'eigene Inhalte nur mit u--IDs: ' + chk.cu);
+      // Alles oder nichts: ein nicht speicherbarer Eintrag lässt alles beim Alten, auch die Sicherung
+      const before = await snap(p), preBefore = await p.evaluate(async () => JSON.stringify(await kvGet('preimport')));
+      assert(JSON.parse(preBefore) && JSON.parse(preBefore).at !== 1, 'Sicherung vom letzten Import vorhanden');
+      const fail = await p.evaluate(async () => { try { await replaceAll({ active: 'fit30', progress: {}, custom: normCustom(null), history: [{ programId: 'fit30', status: 'done', day: 1, date: new Date().toISOString(), segments: [], bad: () => 1 }] }, { at: 1, active: PR.id, progress, history: hist, custom }); return 'kein Fehler'; } catch (e) { return 'Fehler'; } });
+      assert(fail === 'Fehler' && (await snap(p)) === before && (await p.evaluate(async () => JSON.stringify(await kvGet('preimport')))) === preBefore && (await p.evaluate(async () => (await hAll()).length)) === 2, 'Abbruch lässt alles unverändert (auch die Sicherung): ' + fail);
+      await p.reload({ waitUntil: 'load' }); await waitApp(p);
+      assert((await snap(p)) === before, 'nach Neustart unverändert');
+      // Eigene Inhalte (Container) überstehen Export, Import und Neustart
+      await p.evaluate(async () => { const e = exportData(); e.custom.exercises.push({ id: 'u-test', name: 'Testübung' }); const r = parseImport(e); await replaceAll(r.data, null); });
+      await p.reload({ waitUntil: 'load' }); await waitApp(p);
+      const cu = await p.evaluate(() => ({ c: custom.exercises.map((x) => x.id).join(), e: exportData().custom.exercises.length }));
+      assert(cu.c === 'u-test' && cu.e === 1, 'eigene Inhalte nach Neustart: ' + JSON.stringify(cu));
+      assert(a.problems.length === 0 && b.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.concat(b.problems).join(' | '));
+      return 'Format 4, Vorschau, Import alles oder nichts, Sicherung und Wiederherstellen, Reparatur';
+    } finally { await a.ctx.close(); await b.ctx.close(); fs.rmSync(dir, { recursive: true, force: true }); }
   });
 
 }
