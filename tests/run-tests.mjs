@@ -782,7 +782,7 @@ if (browser) {
     let a = await mk();
     try {
       const home = await a.page.evaluate(() => document.getElementById('m').innerText);
-      assert(/22:20 Min · 13 Übungen · 2 Runden/.test(home), 'Startseite: ' + home.replace(/\n+/g, ' | '));
+      assert(/22:20 Min\s+13 Übungen\s+2 Runden/.test(home), 'Startseite: ' + home.replace(/\n+/g, ' | '));
       const r = await a.page.evaluate(async () => {
         await startWorkout(1);
         const ui = (si) => { S.si = si; draw(); return { pos: $('pos').textContent, rnd: $('rnd').textContent, nm: $('nm').textContent, vr: $('vr').textContent, nx: $('nx').textContent, rem: $('rem').textContent }; };
@@ -870,7 +870,7 @@ if (browser) {
       assert(canon(L.progress) === canon(FIX2.kv.progress) && canon(L.hist) === canon(FIX2.hist) && canon(L.session) === canon(FIX2.kv.session), 'legacy2 enthält nicht den Stand von Version 2');
       // Anzeige
       const home = await a.page.evaluate(() => ({ h1: document.querySelector('#m h1').textContent, txt: document.getElementById('m').innerText }));
-      assert(/Tag \d+ von 30/.test(home.h1) && /Unterbrochenes Training/.test(home.txt) && /Min · 13 Übungen · 1 Runde/.test(home.txt), 'Startseite: ' + home.txt.replace(/\n+/g, ' | '));
+      assert(/Tag \d+ von 30/.test(home.h1) && /Unterbrochenes Training/.test(home.txt) && /Min\s+13 Übungen\s+1 Runde/.test(home.txt), 'Startseite: ' + home.txt.replace(/\n+/g, ' | '));
       const days = await a.page.evaluate(() => { const o = {}; for (const d of [1, 2, 3, 4, 6, 7, 8]) { closeSh(); dayInfo(d); o[d] = $('sh').innerText; } closeSh(); return o; });
       assert(/Step Jacks/.test(days[1]) && /Hampelmann/.test(days[1]) && /Knie-Liegestütze/.test(days[1]), 'Tag 1 (Anfänger): entfallene Varianten bleiben stehen, wie trainiert: ' + days[1].replace(/\n+/g, ' | '));
       for (const dn of [2, 3, 4, 6, 7, 8]) assert(!ENGLISH.test(days[dn]) && /Liegestütz/.test(days[dn]) && /Seitstütz links/.test(days[dn]), `Tag ${dn}: alte englische Namen im Verlauf: ` + days[dn].replace(/\n+/g, ' | '));
@@ -1097,7 +1097,7 @@ if (browser) {
       let h = await p.evaluate(() => ({ id: PR.id, lv: st.level, h1: document.querySelector('#m h1').textContent, sub: document.querySelector('#m h1 + .mut').textContent, fit: JSON.stringify(progress.fit30), nav: document.getElementById('m').innerText }));
       assert(h.id === 'bauch-rumpf' && h.lv === 'A' && /Tag 1 von 30/.test(h.h1) && /Bauch & Rumpf · Stufe 0/.test(h.sub), 'nach der Wahl: ' + JSON.stringify(h));
       assert(h.fit === fit0, 'Fit30-Fortschritt darf sich nicht ändern');
-      assert(/12 Übungen · 1 Runde/.test(h.nav) && /9:40 Min/.test(h.nav), 'Startseite: ' + h.nav.slice(0, 300));
+      assert(/12 Übungen\s+1 Runde/.test(h.nav) && /9:40 Min/.test(h.nav), 'Startseite: ' + h.nav.slice(0, 300));
       // Training in Bauch & Rumpf, Rückmeldung „zu leicht, sauber, keine Schmerzen“
       await trainAll(p); await feedback(p, [0, 0, 0]);
       const after = await p.evaluate(async () => { const x = (await hAll()).at(-1); return { pid: x.programId, sid: x.sessionId, count: x.count, stage: st.stage, days: [...doneDays()].join(), fit: JSON.stringify(progress.fit30), plankFit: progress.fit30.ex.plank.w, plankBr: st.ex.plank.w, curlBr: st.ex['mcgill-curl-up'].w, ex: x.segments.map((g) => g.exerciseId).join() }; });
@@ -1297,7 +1297,7 @@ if (browser) {
       assert(/Anfänger 7:50 Min · 1 Runde/.test(t) && /Fortgeschritten 17:10 Min · 2 Runden/.test(t) && /Profi 26:30 Min · 3 Runden/.test(t) && /Gesteigert wird über Runden/.test(t), 'Level-Wahl: ' + t);
       await p.evaluate(() => startProg('hit-ganzkoerper', 'F')); await p.waitForFunction(() => PR.id === 'hit-ganzkoerper', { timeout: 8000 });
       let h = await p.evaluate(() => ({ h1: document.querySelector('#m h1').textContent, sub: document.querySelector('#m h1 + .mut').textContent, info: document.getElementById('m').innerText.replace(/\s+/g, ' '), cards: [...document.querySelectorAll('#m .pc')].map((b) => b.innerText.replace(/\s+/g, ' ').trim()) }));
-      assert(/Tag 1 von 30/.test(h.h1) && /HIT Ganzkörper · Stufe 0/.test(h.sub) && /17:10 Min · 12 Übungen · 2 Runden/.test(h.info) && /Noch 13 Trainingstage/.test(h.info), 'Startseite: ' + h.info.slice(0, 300));
+      assert(/Tag 1 von 30/.test(h.h1) && /HIT Ganzkörper · Stufe 0/.test(h.sub) && /17:10 Min 12 Übungen 2 Runden/.test(h.info) && /13 noch offen/.test(h.info), 'Startseite: ' + h.info.slice(0, 300));
       // Training: drei Runden gibt es erst auf Stufe 1; hier zwei Runden, 24 Abschnitte, Rundenpause 90 s
       await p.evaluate(async () => { await startWorkout(1); });
       const seg = await p.evaluate(() => ({ n: S.segs.length, rp: S.segs.filter((g) => g.br).map((g) => g.d).join(), pauses: [...new Set(S.segs.filter((g) => g.t === 'r' && !g.br).map((g) => g.d))].join(), work: [...new Set(S.segs.filter((g) => g.t === 'w').map((g) => g.d))].join(), nm: document.getElementById('nm').textContent }));
@@ -1313,9 +1313,66 @@ if (browser) {
       assert(!rd.ready && rd.rest === 2 && /Ruhetag/.test(rd.h1), 'Tag danach ist Ruhetag: ' + JSON.stringify(rd));
       await p.evaluate(async () => { const t = new Date(); t.setDate(t.getDate() - 2); const h = await hAll(); for (const x of h) { x.date = t.toISOString(); await tx('hist', 'readwrite', (s) => s.put(x)); } hist = await hAll(); });
       rd = await p.evaluate(() => { go('home'); const pl = plan(); return { ready: pl.ready, d: curDay(), info: document.getElementById('m').innerText.replace(/\s+/g, ' ') }; });
-      assert(rd.ready && rd.d === 3 && /26:30 Min · 12 Übungen · 3 Runden/.test(rd.info), 'zwei Tage später: Tag 3, drei Runden: ' + JSON.stringify(rd));
+      assert(rd.ready && rd.d === 3 && /26:30 Min 12 Übungen 3 Runden/.test(rd.info), 'zwei Tage später: Tag 3, drei Runden: ' + JSON.stringify(rd));
       assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
       return 'A 7:50 · F 17:10 · P 26:30 · Leiter 7/6/0 · Hinweis vor dem ersten Start';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B37', 'Startseite (1.7.0): Datum, Programmkarten mit Farbe und Symbol, Heute-Karte mit Chips, Vorschau und Startknopf, Kennzahlen, Wochenleiste mit Häkchen, Programmfarbe app-weit, Trainingsbildschirm bleibt blau, schwebende Leiste sitzt unten und verdeckt nichts', async () => {
+    const a = await freshApp();
+    try {
+      const p = a.page;
+      for (const [w, hgt] of [[390, 844], [375, 667]]) {
+        await p.setViewport({ width: w, height: hgt });
+        await p.evaluate(() => { useProgram('fit30'); st = progress.fit30 = newState(PR, 'A'); hist = []; render(); });
+        const g = await p.evaluate(() => {
+          const q = (s) => document.querySelector(s), qa = (s) => [...document.querySelectorAll(s)];
+          const n = q('nav').getBoundingClientRect();
+          return {
+            date: q('#m .dl') && q('#m .dl').textContent, dataP: document.documentElement.dataset.p,
+            icons: qa('#m .pc b svg').length, hero: !!q('#m .hero2'), chips: qa('#m .chip').map((c) => c.innerText.replace(/\s+/g, ' ').trim()),
+            tiles: qa('#m .xt').length, tileSvg: qa('#m .xt svg').length, more: q('#m .xt.more') && q('#m .xt.more').textContent,
+            btn: q('#m .hero2 button.p') && q('#m .hero2 button.p').innerText.trim(), btnH: q('#m .hero2 button.p').getBoundingClientRect().height,
+            stats: qa('#m .stats3 > div').map((d) => d.innerText.replace(/\s+/g, ' ').trim()), pills: qa('#m .pill').length,
+            pw: document.documentElement.scrollWidth, vw: innerWidth, vh: innerHeight,
+            nav: { l: n.left, r: n.right, b: n.bottom, t: n.top, h: n.height }, navBtnH: Math.min(...qa('nav button').map((b) => b.getBoundingClientRect().height)),
+          };
+        });
+        assert(/\d{1,2}\. \p{L}+$/u.test(g.date) && g.hero && g.icons === 3 && g.dataP === 'fit30', `${w}×${hgt}: Datum, Symbole, Heute-Karte: ` + JSON.stringify(g));
+        assert(g.chips.length === 3 && /^\d+:\d\d Min$/.test(g.chips[0]) && g.chips[1] === '13 Übungen' && g.chips[2] === '1 Runde', `${w}×${hgt}: Chips: ` + g.chips.join(' | '));
+        assert(g.tiles === 4 && g.tileSvg === 3 && g.more === '+10' && /Training starten/.test(g.btn) && g.btnH >= 44, `${w}×${hgt}: Vorschau und Startknopf: ` + JSON.stringify(g));
+        assert(g.stats.join(' | ') === '0 Einheiten | 24 noch offen | Tag 5 nächste Ruhe' && g.pills === 7 && g.pw <= g.vw, `${w}×${hgt}: Kennzahlen/Wochenleiste: ` + g.stats.join(' | '));
+        assert(g.nav.l >= 8 && g.vw - g.nav.r >= 8 && g.nav.b <= g.vh && g.vh - g.nav.b <= 40 && g.nav.h >= 44 && g.navBtnH >= 44, `${w}×${hgt}: schwebende Leiste im Bild, unten und mit großen Tasten: ` + JSON.stringify(g.nav));
+        // Am Ende der Seite verdeckt die Leiste nichts
+        const cov = await p.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); const m = document.getElementById('m'), last = [...m.children].filter((c) => c.getBoundingClientRect().height > 0).pop(); return { lastBottom: last.getBoundingClientRect().bottom, navTop: document.querySelector('nav').getBoundingClientRect().top }; });
+        assert(cov.lastBottom <= cov.navTop, `${w}×${hgt}: Seitenende liegt über der Leiste: ` + JSON.stringify(cov));
+      }
+      // Programmfarbe: Karten haben je eine eigene Farbe, die Seite folgt dem aktiven Programm, der Trainingsbildschirm bleibt beim Standardton
+      await p.setViewport({ width: 390, height: 844 });
+      const col = await p.evaluate(async () => {
+        const out = {};
+        for (const id of ['fit30', 'bauch-rumpf', 'hit-ganzkoerper']) {
+          if (!progress[id]) progress[id] = newState(PRI[id], 'A');
+          useProgram(id); render();
+          const rs = getComputedStyle(document.documentElement), btn = getComputedStyle(document.querySelector('#m .hero2 button.p'));
+          const card = document.querySelector('#m .pc.on');
+          out[id] = { dp: document.documentElement.dataset.p, ac: rs.getPropertyValue('--ac').trim(), btn: btn.backgroundColor, cardOn: !!card && getComputedStyle(card).borderTopColor === btn.backgroundColor };
+        }
+        const tr = document.getElementById('tr'); const ts = getComputedStyle(tr);
+        out.tr = { ac: ts.getPropertyValue('--ac').trim(), ac0: getComputedStyle(document.documentElement).getPropertyValue('--ac0').trim() };
+        out.cards = [...document.querySelectorAll('#m .pc')].map((c) => c.getAttribute('style'));
+        return out;
+      });
+      const accs = ['fit30', 'bauch-rumpf', 'hit-ganzkoerper'].map((id) => col[id].btn);
+      assert(new Set(accs).size === 3 && ['fit30', 'bauch-rumpf', 'hit-ganzkoerper'].every((id) => col[id].dp === id && col[id].cardOn), 'Programmfarben: ' + JSON.stringify(col));
+      assert(col.cards.length === 3 && new Set(col.cards).size === 3, 'Karten tragen je eine eigene Farbe: ' + col.cards.join(' | '));
+      assert(col.tr.ac === col.tr.ac0 && col.tr.ac !== '', 'Trainingsbildschirm behält den Standardton: ' + JSON.stringify(col.tr));
+      // Ruhetag: keine Heute-Kennzahlen eines Starts, kein Startknopf, Hinweistext bleibt
+      await p.evaluate(() => { useProgram('fit30'); st = progress.fit30 = newState(PR, 'A'); hist = []; for (let d = 1; d <= 4; d++) hist.push({ programId: 'fit30', status: 'done', day: d, date: new Date(Date.now() - (5 - d) * 864e5).toISOString(), total: 700, segments: [], count: 13, rounds: 1 }); render(); });
+      const rest = await p.evaluate(() => ({ h1: document.querySelector('#m h1').textContent, btn: !!document.querySelector('#m .hero2 button.p'), msg: document.querySelector('#m .hmsg') && document.querySelector('#m .hmsg').innerText.replace(/\s+/g, ' '), note: !!document.querySelector('#m .note'), done: document.querySelectorAll('#m .pill.done').length, doneTxt: [...document.querySelectorAll('#m .pill.done small')].map((x) => x.textContent).join('') }));
+      assert(/Ruhetag/.test(rest.h1) && !rest.btn && /Heute ist Ruhetag/.test(rest.msg) && /Nächstes Training: Tag 6/.test(rest.msg) && !rest.note && rest.done >= 1 && /^✓+$/.test(rest.doneTxt), 'Ruhetag: ' + JSON.stringify(rest));
+      return 'Karte, Chips, Vorschau, Kennzahlen, Farben je Programm, Leiste auf 390×844 und 375×667, Ruhetag';
     } finally { await a.ctx.close(); }
   });
 

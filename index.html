@@ -9,9 +9,9 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Fit30</title>
 <style>
-:root{--bg:#EAF0F4;--card:#fff;--tx:#0B1220;--mut:#5B6779;--line:#d3dce5;--ac:#2F6BFF;--rest:#E8960C;--ok:#1FA46B}
-:root[data-theme=dark]{--bg:#0B1220;--card:#141D30;--tx:#EEF3FA;--mut:#8D9BB3;--line:#243049;--ac:#5B8CFF;--rest:#FFB020;--ok:#3DD08F}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0B1220;--card:#141D30;--tx:#EEF3FA;--mut:#8D9BB3;--line:#243049;--ac:#5B8CFF;--rest:#FFB020;--ok:#3DD08F}}
+:root{--bg:#EAF0F4;--card:#fff;--tx:#0B1220;--mut:#5B6779;--line:#d3dce5;--ac:#2F6BFF;--ac0:#2F6BFF;--ph1:#2F6BFF;--ph2:#E0560F;--ph3:#E5484D;--onac:#fff;--rest:#E8960C;--ok:#1FA46B}
+:root[data-theme=dark]{--bg:#0B1220;--card:#141D30;--tx:#EEF3FA;--mut:#8D9BB3;--line:#243049;--ac:#5B8CFF;--ac0:#5B8CFF;--ph1:#5B8CFF;--ph2:#FF8A4C;--ph3:#FF6B6B;--onac:#0B1220;--rest:#FFB020;--ok:#3DD08F}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0B1220;--card:#141D30;--tx:#EEF3FA;--mut:#8D9BB3;--line:#243049;--ac:#5B8CFF;--ac0:#5B8CFF;--ph1:#5B8CFF;--ph2:#FF8A4C;--ph3:#FF6B6B;--onac:#0B1220;--rest:#FFB020;--ok:#3DD08F}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font:17px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 0;overflow-x:hidden}
@@ -22,12 +22,12 @@ h2{font-size:20px;margin:22px 0 10px;letter-spacing:-.01em}
 .bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ac);border-radius:6px;transition:width .3s}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.stats b{display:block;font-size:26px;letter-spacing:-.02em}
 button{font:inherit;color:inherit;border:0;background:var(--line);border-radius:16px;min-height:52px;padding:0 18px;font-weight:600}
-button.p{background:var(--ac);color:#fff;width:100%;min-height:64px;font-size:20px;border-radius:20px}
+button.p{background:var(--ac);color:var(--onac);width:100%;min-height:64px;font-size:20px;border-radius:20px}
 button.d{background:none;color:#E5484D}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--line);border-radius:14px;padding:3px;gap:3px}
 .seg button{min-height:44px;background:none;border-radius:11px}.seg button.on{background:var(--card);box-shadow:0 1px 3px #0003}
-nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{background:none;border-radius:0;min-height:58px;color:var(--mut);font-size:13px}nav button.on{color:var(--ac)}
+nav{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom)/2 + 8px);max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;padding:6px;background:var(--card);background:color-mix(in srgb,var(--card) 90%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:28px;box-shadow:0 8px 28px rgba(8,16,32,.3);z-index:5}
+nav button{background:none;border-radius:22px;min-height:52px;padding:0;color:var(--mut);font-size:11px}nav button.on{color:var(--ac);background:color-mix(in srgb,var(--ac) 16%,transparent)}
 .cal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .day{aspect-ratio:1;border-radius:16px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:20px;border:2px solid transparent;padding:0}
 .day small{font-size:11px;font-weight:500;color:var(--mut)}
@@ -36,8 +36,8 @@ nav button{background:none;border-radius:0;min-height:58px;color:var(--mut);font
 table{width:100%;border-collapse:collapse}td,th{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line);font-size:15px}
 .sheet{position:fixed;inset:0;background:#0008;z-index:20;display:flex;align-items:flex-end}.sheet>div{background:var(--bg);width:100%;max-height:86%;overflow:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
 .hide{display:none!important}
-#tr{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));transition:background .2s}
-#tr.rest{--ac:var(--rest)}
+#tr{--ac:var(--ac0);position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) 18px calc(14px + env(safe-area-inset-bottom));transition:background .2s}
+#tr.rest{--ac:var(--rest)}#tr button.p{color:#fff}
 #flash{text-align:center;font:800 26px system-ui;height:34px;color:var(--ac)}
 #anim{width:100%;max-height:30vh;flex:none}#anim line,#anim circle{stroke:var(--tx)}#anim circle{fill:var(--bg);stroke-width:5}
 #tm{font:800 92px/1 -apple-system,"SF Pro Display";letter-spacing:-.04em;text-align:center;font-variant-numeric:tabular-nums}
@@ -46,8 +46,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:7px 4px;text-align:left;
 
 main{padding-bottom:calc(120px + env(safe-area-inset-bottom));animation:fi .25s}@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .card{margin:14px 0}
-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;min-height:62px}nav svg{width:24px;height:24px}
-nav button.on::before{content:"";position:absolute;top:0;width:30px;height:3px;border-radius:2px;background:var(--ac)}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}nav svg{width:22px;height:22px}
 .ringw{position:relative;display:grid;place-items:center}.ring{width:210px;height:210px}.ringw #tm{position:absolute;font-size:62px}
 .ringw.pulse{animation:pl .5s infinite alternate}@keyframes pl{to{transform:scale(1.05)}}
 #tp{font-size:14px;line-height:1.35;margin-top:6px}
@@ -56,11 +55,21 @@ nav button.on::before{content:"";position:absolute;top:0;width:30px;height:3px;b
 #flash{opacity:0;color:#fff;background:var(--ac);border-radius:14px;padding:4px 18px;width:max-content;margin:4px auto;font-size:20px;height:auto;min-height:34px;transition:opacity .3s}
 .nxc{background:var(--card);border-radius:16px;padding:10px 14px;text-align:center;font-weight:600}
 .ctl{grid-template-columns:2fr 1fr 1fr;margin-top:10px}.ctl button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.ctl small{font-size:12px;font-weight:600}.ctl #bP{font-size:20px}
-.hero{display:flex;gap:18px;align-items:center}.strip{display:flex;gap:8px;overflow-x:auto;padding:2px 0}
+.hero{display:flex;gap:18px;align-items:center}.strip{display:flex;gap:6px;padding:2px 0}
+:root[data-p=bauch-rumpf]{--ac:var(--ph2)}:root[data-p=hit-ganzkoerper]{--ac:var(--ph3)}
+.dl{font-size:13px;color:var(--mut);margin:0 2px 8px}
+.hero2{display:flex;flex-direction:column;background:var(--card);background:color-mix(in srgb,var(--ac) 15%,var(--card));border-radius:24px;padding:16px;margin:12px 0}
+.hero2 h1{font-size:30px;margin:0 0 12px}.hero2 .sub{order:-1;font-size:13px}
+.chips{display:flex;gap:5px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border-radius:10px;padding:5px 8px;font-size:12.5px;font-weight:600;white-space:nowrap}.chip svg{width:14px;height:14px;color:var(--mut)}
+.tiles{display:flex;gap:8px;margin:12px 0}.xt{flex:1;height:54px;min-width:0;background:var(--bg);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--ac)}.xt svg{width:100%;height:100%;padding:4px 8px}.xt.more{color:var(--mut);font-size:13px;font-weight:600}
+.hero2 button.p{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:18px}.hero2 button.p svg{width:20px;height:20px}
+.hmsg{background:var(--bg);border-radius:14px;padding:12px 14px;margin-top:12px}
+.note{text-align:center;font-size:12.5px;margin:2px 0 8px}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.stats3 div{background:var(--card);border-radius:16px;padding:10px 12px}.stats3 b{display:block;font-size:20px;letter-spacing:-.02em;white-space:nowrap}.stats3 span{font-size:12px;color:var(--mut)}
 .pov{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 18px;position:relative;margin:0 -18px 10px;padding:2px 18px;scrollbar-width:none}.pov::-webkit-scrollbar{display:none}
-.pc{flex:0 0 47%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left;background:var(--card);border:2px solid transparent;border-radius:18px;padding:9px 12px;min-height:78px;overflow:hidden}.pov.few .pc{flex:1 0 0}.pc.on{border-color:var(--ac)}
-.pc b,.pc span{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc b{font-size:14.5px}.pc span{font-size:12.5px;font-weight:500;color:var(--mut)}.pc .bar{height:6px;margin-top:3px;flex:none}
-.pill{flex:0 0 52px;background:var(--card);border-radius:16px;padding:8px 0;text-align:center;border:2px solid transparent}.pill small{display:block;font-size:11px;color:var(--mut)}.pill.rest{border:2px dashed var(--rest)}.pill.cur{border-color:var(--ac)}
+.pc{--c:var(--ac);flex:0 0 47%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left;background:var(--card);border:2px solid transparent;border-radius:18px;padding:9px 12px;min-height:78px;overflow:hidden}.pov.few .pc{flex:1 0 0}.pc.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}.pc .bar i{background:var(--c)}.pc b{display:flex;align-items:center;gap:6px}.pc b svg{width:17px;height:17px;flex:none;color:var(--c)}.pc b em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc>span{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc>b{width:100%;min-width:0}.pc b{font-size:14.5px}.pc span{font-size:12.5px;font-weight:500;color:var(--mut)}.pc .bar{height:6px;margin-top:3px;flex:none}
+.pill{flex:1 1 0;min-width:0;background:var(--card);border-radius:14px;padding:7px 0;text-align:center;border:2px solid transparent}.pill.done small{color:var(--ok);font-weight:700}.pill small{display:block;font-size:11px;color:var(--mut)}.pill.rest{border:2px dashed var(--rest)}.pill.cur{border-color:var(--ac)}
 .sw{width:52px;min-height:32px;height:32px;border-radius:16px;padding:0;position:relative}.sw i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#fff;transition:.2s}.sw.on{background:var(--ok)}.sw.on i{left:23px}
 </style></head><body>
 <main id="m"></main>
@@ -152,17 +161,17 @@ const SESSIONS=[{id:'fit30-ganzkoerper',name:'Ganzkörper',items:[
    rounds = höchste Rundenzahl, roundPause = Pause zwischen den Runden in s, r2at = Dauer, bei der die nächste Runde freigeschaltet wird (die Dauer fällt dann auf base zurück);
    levels = Startpunkte auf der gemeinsamen Leiter (s = Variante, w = Dauer in s, r = Runden);
    fixed (optional) = feste Arbeitsdauer: min = base = r2at, die Leiter steigt erst über die Runden, dann über die Varianten (HIT); warn (optional) = Hinweis, der vor dem ersten Start gelesen wird */
-const PROGRAMS=[{id:'fit30',name:'Fit30',desc:'Kraft und Ausdauer für den ganzen Körper',note:'',
+const PROGRAMS=[{id:'fit30',name:'Fit30',hue:1,icon:'run',desc:'Kraft und Ausdauer für den ganzen Körper',note:'',
  days:Array.from({length:30},(_,i)=>[5,9,13,18,22,27].includes(i+1)?{rest:true}:{session:'fit30-ganzkoerper'}),
  groups:[['push-ups','superman-rows','push-up-rotation','plank'],['squats','reverse-lunges','glute-bridge','hip-hinge'],['jumping-jacks','high-knees','reverse-crunches','side-plank']],
  min:20,base:30,step:5,rounds:2,roundPause:60,r2at:40,
  levels:{A:{s:0,w:30,r:1},F:{s:0,w:40,r:1},P:{s:1,w:30,r:2}}},
- {id:'bauch-rumpf',name:'Bauch & Rumpf',desc:'Bauch, Rücken und Rumpfstabilität',note:'Bei bekannten Rückenbeschwerden vorher abklären lassen. Curl-up und Russischer Twist dürfen übersprungen werden.',
+ {id:'bauch-rumpf',name:'Bauch & Rumpf',hue:2,icon:'core',desc:'Bauch, Rücken und Rumpfstabilität',note:'Bei bekannten Rückenbeschwerden vorher abklären lassen. Curl-up und Russischer Twist dürfen übersprungen werden.',
  days:Array.from({length:30},(_,i)=>[5,10,15,20,25,30].includes(i+1)?{rest:true}:{session:'bauch-rumpf-einheit'}),
  groups:[['mcgill-curl-up','reverse-crunches','bicycle-crunch','russian-twist'],['dead-bug','bird-dog','plank','side-plank'],['glute-bridge','superman-rows','mountain-climbers']],
  min:20,base:30,step:5,rounds:2,roundPause:60,r2at:40,
  levels:{A:{s:0,w:30,r:1},F:{s:0,w:30,r:2},P:{s:1,w:30,r:2}}},
- {id:'hit-ganzkoerper',name:'HIT Ganzkörper',desc:'Hochintensives Intervalltraining für Herz und Kreislauf',note:'30 s Arbeit, 10 s Pause. Die Arbeitsphasen sollen sich hart anfühlen (7 bis 8 von 10). Gesteigert wird über Runden, Tempo und Sprungvarianten, nicht über die Dauer. Dreimal pro Woche mit einem Ruhetag dazwischen.',
+ {id:'hit-ganzkoerper',name:'HIT Ganzkörper',hue:3,icon:'flame',desc:'Hochintensives Intervalltraining für Herz und Kreislauf',note:'30 s Arbeit, 10 s Pause. Die Arbeitsphasen sollen sich hart anfühlen (7 bis 8 von 10). Gesteigert wird über Runden, Tempo und Sprungvarianten, nicht über die Dauer. Dreimal pro Woche mit einem Ruhetag dazwischen.',
   warn:'Hochintensives Training belastet Herz, Kreislauf und Gelenke stark. Wer nicht regelmäßig trainiert, beginnt mit dem Level Anfänger und steigert schrittweise. Bei bekannter Herz-Kreislauf-, Stoffwechsel- oder Nierenerkrankung oder entsprechenden Beschwerden vorher ärztlich abklären lassen. Sprünge nur bei schmerzfreien Gelenken. Bei Brustschmerz, Schwindel oder Atemnot sofort abbrechen.',
   days:Array.from({length:30},(_,i)=>[0,2,4].includes(i%7)?{session:'hit-einheit'}:{rest:true}),
   groups:[['mountain-climbers','bicycle-crunch'],['jumping-jacks','high-knees'],['push-ups','plank-jacks','side-plank'],['squat-jumps','alternating-lunges'],['burpees','skaters']],
@@ -183,7 +192,7 @@ function normState(pr,x){const n=newState(pr,x&&LV.includes(x.level)?x.level:'F'
  progExIds(pr).forEach(id=>{const y=x.ex&&x.ex[id];if(y&&Number.isFinite(y.w))n.ex[id]={s:Math.min(Math.max(0,y.s|0),EXI[id].variants.length-1),w:y.w,pain:!!y.pain}});return n}
 progress[PR.id]=st=newState(PR,'F');
 // Programm aktivieren: Zustand aus dem gespeicherten Fortschritt (je Programm), sonst Startzustand
-function useProgram(id){PR=PRI[id]||PROGRAMS[0];ND=PR.days.length;NT=PR.days.filter(x=>x.session).length;st=progress[PR.id]=normState(PR,progress[PR.id])}
+function useProgram(id){PR=PRI[id]||PROGRAMS[0];document.documentElement.dataset.p=PR.id;ND=PR.days.length;NT=PR.days.filter(x=>x.session).length;st=progress[PR.id]=normState(PR,progress[PR.id])}
 const varOf=id=>EXI[id].variants[st.ex[id].s],wOf=id=>Math.max(PR.min,st.ex[id].w);
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 /* Abschnitte einer Einheit: Arbeit (t:'w') und Pause (t:'r'); k = Nummer des Arbeitsabschnitts in der Runde, rd = Runde (fehlt bei älteren Einheiten: 1), sd = Seite (-1 keine), n = Anzeigename, d = Sekunden, p = Pause danach;
@@ -384,6 +393,12 @@ addEventListener('pagehide',pauseW);
 /* ---------- Ansichten ---------- */
 const sv=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
 const IC={home:sv('<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'),cal:sv('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),his:sv('<path d="M5 20v-9M12 20V4M19 20v-6"/>'),set:sv('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>')};
+const PIC={run:sv('<circle cx="13" cy="4" r="1"/><path d="M4 17l5 1 .75-1.5M15 21v-4l-4-3 1-6M7 12V9l5-1 3 3 3 1"/>'),core:sv('<circle cx="12" cy="4" r="1"/><path d="M4 20h4l1.5-3M17 20l-1-5h-5l1-7M4 10l4-1 4-1 4 1.5 4 1.5"/>'),flame:sv('<path d="M12 12c2-2.96 0-7-1-8 0 3.04-1.77 4.74-3 6-1.23 1.26-2 3.24-2 5a6 6 0 1 0 12 0c0-1.53-1.06-3.94-2-5-1.79 3-2.79 3-4 2z"/>')};
+const UI={clock:sv('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),list:sv('<path d="M9 6h11M9 12h11M9 18h11M5 6h.01M5 12h.01M5 18h.01"/>'),rep:sv('<path d="M4 12V9a3 3 0 0 1 3-3h13m-3-3 3 3-3 3M20 12v3a3 3 0 0 1-3 3H4m3 3-3-3 3-3"/>'),play:sv('<path d="M7 4v16l13-8z" fill="currentColor"/>')};
+/* Mini-Figur: Pose a einer Übung als kleine Strichfigur (für die Vorschau auf der Startseite) */
+function miniFig(id){const q=EXI[id].pose.a;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<22;i+=2){x0=Math.min(x0,q[i]);x1=Math.max(x1,q[i]);y0=Math.min(y0,q[i+1]);y1=Math.max(y1,q[i+1])}
+ const w=Math.max(x1-x0+32,100),h=Math.max(y1-y0+32,60),cx=(x0+x1)/2,cy=(y0+y1)/2;
+ return `<svg viewBox="${(cx-w/2).toFixed(1)} ${(cy-h/2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" aria-hidden="true"><circle cx="${q[0]}" cy="${q[1]}" r="9"/>`+LN.map(l=>`<line x1="${q[l[0]*2]}" y1="${q[l[0]*2+1]}" x2="${q[l[1]*2]}" y2="${q[l[1]*2+1]}"/>`).join('')+'</svg>'}
 const NAVI=[['home','Heute'],['cal','Kalender'],['his','Verlauf'],['set','Mehr']];
 function render(){$('nav').innerHTML=NAVI.map(n=>`<button class="${tab===n[0]?'on':''}" onclick="go('${n[0]}')">${IC[n[0]]}<span>${n[1]}</span></button>`).join('');
  $('m').innerHTML=({home:vHome,cal:vCal,his:vHis,set:vSet})[tab]();window.scrollTo(0,0);const o=tab==='home'&&document.querySelector('.pc.on');if(o){const c=o.parentNode;c.scrollLeft=Math.max(0,o.offsetLeft-(c.clientWidth-o.offsetWidth)/2)}}
@@ -392,20 +407,22 @@ window.setLv=l=>{if(l===st.level||!confirm('Belastungsstufe auf den Start von '+
 /* Programmübersicht auf der Startseite: je Programm eine kleine Karte (Name, Stand, Fortschrittsbalken); Antippen öffnet das Programm (pickProg) */
 function progOv(){return `<div class="pov ${PROGRAMS.length<3?'few':''}" role="group" aria-label="Programme">`+PROGRAMS.map(p=>{const on=p.id===PR.id,x=progress[p.id],nt=p.days.filter(d=>d.session).length,n=new Set(hist.filter(h=>h.programId===p.id&&h.status==='done').map(h=>h.day)).size,sg=on?st.stage:x?normState(p,x).stage:0,
   sub=!x&&!on?'Neu · Level wählen':n>=nt?'Abgeschlossen':`${n} von ${nt} · Stufe ${sg}`;
-  return `<button class="pc ${on?'on':''}" aria-pressed="${on}" onclick="pickProg('${p.id}')"><b>${esc(p.name)}</b><span>${sub}</span><div class="bar"><i style="width:${Math.min(100,Math.round(n/nt*100))}%"></i></div></button>`}).join('')+'</div>'}
+  return `<button class="pc ${on?'on':''}" style="--c:var(--ph${p.hue||1})" aria-pressed="${on}" onclick="pickProg('${p.id}')"><b>${PIC[p.icon]||''}<em>${esc(p.name)}</em></b><span>${sub}</span><div class="bar"><i style="width:${Math.min(100,Math.round(n/nt*100))}%"></i></div></button>`}).join('')+'</div>'}
 function vHome(){const d=curDay(),D=doneDays(),n=D.size,tr=NT-n;
  const nr=PR.days.map((x,i)=>x.rest?i+1:0).find(x=>x>(d>ND?ND:d));
  let h=bootErr?'<div class="card"><b>Daten nicht lesbar</b><br><span class="mut">Die gespeicherten Daten konnten nicht geöffnet werden. Es wurde nichts gelöscht. Bitte die App schließen und neu starten.</span></div>':'';if(S)h+=`<div class="card"><b>Unterbrochenes Training</b><br><span class="mut">Tag ${S.day} · noch ${fmt(S.remain/1000)} im aktuellen Abschnitt</span><br><br><button class="p" onclick="resumeUI()">Fortsetzen</button></div>`;
- h+=progOv();
+ h+=`<div class="dl">${new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</div>`+progOv();
  if(d>ND)return h+'<h1>Geschafft.</h1><p class="mut">Alle Trainingstage des Programms sind abgeschlossen oder übersprungen.</p>';
  const lr=hp().filter(z=>z.status==='done'&&z.fb&&z.fb.r!==undefined).slice(-2),warn=lr.length==2&&lr[0].fb.r==2&&lr[1].fb.r==2?'<div class="card"><b>Hohe Belastung</b><br><span class="mut">Die letzten zwei Einheiten waren zu schwer. Erwäge eine leichtere Einheit: Senke die Stufe unter Mehr mit −.</span></div>':'';
- const C=2*Math.PI*46,strip=Array.from({length:7},(_,i)=>d+i).filter(x=>x<=ND).map(x=>`<div class="pill ${x===d?'cur':''} ${isRest(x)?'rest':''}"><small>${isRest(x)?'Ruhe':'Tag'}</small><b>${x}</b></div>`).join('');
- const pl=plan();return h+`${pl.ready?`<h1>Tag ${d} von ${ND}</h1><div class="mut">Heute geplant · ${esc(PR.name)} · Stufe ${st.stage}</div>`:pl.restNo?`<h1>Ruhetag</h1><div class="mut">Tag ${pl.restNo} von ${ND} · ${esc(PR.name)} · Stufe ${st.stage}</div>`:pl.other?`<h1>Heute erledigt</h1><div class="mut">Heute schon trainiert: ${esc(progName(pl.last.programId))} · ${esc(PR.name)} wieder ab morgen</div>`:`<h1>Heute erledigt</h1><div class="mut">Tag ${pl.last.day} von ${ND} · ${esc(PR.name)} · Stufe ${st.stage}</div>`}
- <div class="card hero"><div class="ringw" style="flex:none"><svg viewBox="0 0 110 110" width="116" height="116"><circle cx="55" cy="55" r="46" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="55" cy="55" r="46" fill="none" stroke="var(--ac)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-n/NT)}" transform="rotate(-90 55 55)"/></svg><div style="position:absolute;text-align:center;line-height:1.1"><b style="font-size:28px">${n}</b><br><small class="mut">von ${NT}</small></div></div>
- <div style="flex:1"><b>Noch ${tr} Trainingstage</b><div class="mut" style="margin-top:6px">${nr?'Nächste Ruhe: Tag '+nr:'Keine Ruhetage mehr'}</div></div></div>
- <div class="strip">${strip}</div>${warn}
- <div class="mut" style="text-align:center;margin:14px 0">${fmt(durNow())} Min · ${expand(curSes()).length} Übungen · ${st.r===1?'1 Runde':st.r+' Runden'}<br><small>Aufwärmen und Abkühlen bitte außerhalb der App.</small></div>
- ${pl.ready?`<button class="p" onclick="startWorkout(${d})">Training starten</button>`:`<div class="card"><b>${pl.restNo?'Heute ist Ruhetag':'Heute bereits trainiert'}</b><br><span class="mut">Nächstes Training: Tag ${d} am ${fmtD(pl.next)}.${pl.restNo?'':pl.rest===1?' Morgen ist Ruhetag.':pl.rest>1?' Danach '+pl.rest+' Ruhetage.':''}</span></div>`}`}
+ const w0=Math.max(1,Math.min(d-2,ND-6)),strip=Array.from({length:Math.min(7,ND)},(_,i)=>w0+i).map(x=>`<div class="pill ${x===d?'cur':''} ${isRest(x)?'rest':''} ${D.has(x)?'done':''}"><small>${isRest(x)?'Ruhe':D.has(x)?'✓':'Tag'}</small><b>${x}</b></div>`).join('');
+ const pl=plan(),xs=expand(curSes()),
+  head=pl.ready?`<h1>Tag ${d} von ${ND}</h1><div class="mut sub">Heute geplant · ${esc(PR.name)} · Stufe ${st.stage}</div>`:pl.restNo?`<h1>Ruhetag</h1><div class="mut sub">Tag ${pl.restNo} von ${ND} · ${esc(PR.name)} · Stufe ${st.stage}</div>`:pl.other?`<h1>Heute erledigt</h1><div class="mut sub">Heute schon trainiert: ${esc(progName(pl.last.programId))} · ${esc(PR.name)} wieder ab morgen</div>`:`<h1>Heute erledigt</h1><div class="mut sub">Tag ${pl.last.day} von ${ND} · ${esc(PR.name)} · Stufe ${st.stage}</div>`,
+  body=pl.ready?`<div class="chips"><span class="chip">${UI.clock}${fmt(durNow())} Min</span><span class="chip">${UI.list}${xs.length} Übungen</span><span class="chip">${UI.rep}${st.r===1?'1 Runde':st.r+' Runden'}</span></div>
+ <div class="tiles" role="img" aria-label="Die ersten Übungen: ${xs.slice(0,3).map(x=>esc(x.n)).join(', ')}">${xs.slice(0,3).map(x=>`<div class="xt">${miniFig(x.ex)}</div>`).join('')}${xs.length>3?`<div class="xt more">+${xs.length-3}</div>`:''}</div>
+ <button class="p" onclick="startWorkout(${d})">${UI.play}Training starten</button>`:`<div class="hmsg"><b>${pl.restNo?'Heute ist Ruhetag':'Heute bereits trainiert'}</b><br><span class="mut">Nächstes Training: Tag ${d} am ${fmtD(pl.next)}.${pl.restNo?'':pl.rest===1?' Morgen ist Ruhetag.':pl.rest>1?' Danach '+pl.rest+' Ruhetage.':''}</span></div>`;
+ return h+`<section class="hero2">${head}${body}</section>${pl.ready?'<div class="note mut">Aufwärmen und Abkühlen bitte außerhalb der App.</div>':''}
+ <div class="stats3"><div><b>${n}</b><span>Einheiten</span></div><div><b>${tr}</b><span>noch offen</span></div><div><b>${nr?'Tag '+nr:'–'}</b><span>${nr?'nächste Ruhe':'keine Ruhe mehr'}</span></div></div>
+ <div class="strip">${strip}</div>${warn}`}
 const lvSeg=()=>`<h2>Fitnesslevel</h2><div class="seg">${LV.map(l=>`<button class="${st.level===l?'on':''}" onclick="setLv('${l}')">${LVN[l]}</button>`).join('')}</div><p class="mut" style="font-size:14px">Du kannst das Level jederzeit wechseln. Gespeicherte Ergebnisse bleiben erhalten.</p>`;
 /* Programmauswahl: ein Programm ist aktiv, jedes behält seinen Fortschritt; ein neues Programm startet nach der Wahl des Levels */
 function durFor(pr,lv){const p0=PR,s0=st;PR=pr;st=newState(pr,lv);try{return segsDur(buildSegs(SEI[pr.days.find(x=>x.session).session]))}finally{PR=p0;st=s0}}
