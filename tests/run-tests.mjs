@@ -971,7 +971,7 @@ if (browser) {
       const names = await a.page.evaluate((ids) => EXERCISES.filter((x) => ids.includes(x.id)).map((x) => x.name), V1_IDS);
       assert(canon(names) === canon(V1_IDS.map((id) => V3_NAME[id])), 'Anzeigenamen: ' + names.join(', '));
       const neu = await a.page.evaluate((ids) => EXERCISES.filter((x) => !ids.includes(x.id)).map((x) => x.id + '=' + x.name), V1_IDS);
-      assert(canon(neu) === canon(['dead-bug=Toter Käfer', 'mcgill-curl-up=Curl-up nach McGill', 'bicycle-crunch=Fahrrad-Crunch', 'bird-dog=Vogel-Hund', 'mountain-climbers=Bergsteiger', 'russian-twist=Russischer Twist', 'squat-jumps=Schnelle Kniebeuge', 'alternating-lunges=Ausfallschritt im Wechsel', 'burpees=Burpee', 'plank-jacks=Hampelmann im Stütz', 'skaters=Skater', 'wall-sit=Wandsitz', 'calf-raises=Wadenheben', 'lateral-lunges=Seitlicher Ausfallschritt', 'step-ups=Aufstieg auf Stuhl', 'side-leg-raise=Seitliches Beinheben', 'single-leg-stand=Einbeinstand']), 'Namen der neuen Übungen: ' + neu.join(', '));
+      assert(canon(neu) === canon(['dead-bug=Toter Käfer', 'mcgill-curl-up=Curl-up nach McGill', 'bicycle-crunch=Fahrrad-Crunch', 'bird-dog=Vogel-Hund', 'mountain-climbers=Bergsteiger', 'russian-twist=Russischer Twist', 'squat-jumps=Schnelle Kniebeuge', 'alternating-lunges=Ausfallschritt im Wechsel', 'burpees=Burpee', 'plank-jacks=Hampelmann im Stütz', 'skaters=Skater', 'wall-sit=Wandsitz', 'calf-raises=Wadenheben', 'lateral-lunges=Seitlicher Ausfallschritt', 'step-ups=Aufstieg auf Stuhl', 'side-leg-raise=Seitliches Beinheben', 'single-leg-stand=Einbeinstand', 'cat-cow=Katze-Kuh', 'ytw-raises=Y-T-W-Heben', 'wall-angels=Wandengel', 'chest-opener=Brustöffner']), 'Namen der neuen Übungen: ' + neu.join(', '));
       return names.concat(neu.map((x) => x.split('=')[1])).join(', ');
     } finally { await a.ctx.close(); }
   });
@@ -1474,6 +1474,72 @@ if (browser) {
       assert(rd.ready && rd.d === 3 && /10:55 Min 13 Übungen 1 Runde/.test(rd.info), 'zwei Tage später: Tag 3, fünf Abschnitte mit 35 s (5 × 35 + 8 × 30 + 12 × 20 = 655 s): ' + JSON.stringify(rd));
       assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
       return 'A 10:30 · F 12:40 · P 22:00 · Leiter 38/32/16 · jeden zweiten Tag';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B40', 'Rücken & Schultern: Aufbau, Dauer je Level, Ruhetage 7/14/21/28, Leiter (34/28/13 Stufen), vier neue Übungen mit Beschreibung, Seiten gespiegelt, Level-Wahl und ein Training', async () => {
+    const a = await freshApp();
+    try {
+      const p = a.page;
+      const r = await p.evaluate(() => {
+        const bad = [], chk = (c, m) => { if (!c) bad.push(m); };
+        const p0 = PR, s0 = st, pr = PRI['ruecken-schultern'], o = {};
+        chk(pr && pr.hue === 5 && pr.icon === 'back' && PROGRAMS[4] === pr, 'Programm an fünfter Stelle mit Farbe 5 und Symbol');
+        PR = pr;
+        try {
+          const se = SEI['ruecken-schultern-einheit'], w = expand(se);
+          chk(w.length === 11 && w.map((x) => x.n).join() === 'Katze-Kuh,Vogel-Hund,Superman-Rudern,Y-T-W-Heben,Brustöffner links,Brustöffner rechts,Beckenheben,Seitstütz links,Seitstütz rechts,Wandengel,Good Morning', 'Reihenfolge: ' + w.map((x) => x.n).join());
+          const rest = pr.days.map((d, i) => d.rest ? i + 1 : 0).filter(Boolean);
+          chk(pr.days.length === 30 && rest.join() === '7,14,21,28' && pr.days.filter((d) => d.session).length === 26, 'Tage: 26 Trainingstage, Ruhetage 7, 14, 21, 28: ' + rest.join());
+          for (const lv of LV) { st = newState(pr, lv); o[lv] = { r: st.r, dur: segsDur(buildSegs(se)), n: buildSegs(se).length, vars: pr.groups.flat().map((id) => st.ex[id].s).join(''), ws: [...new Set(Object.values(st.ex).map((e) => e.w))].join() }; }
+          chk(o.A.r === 1 && o.A.dur === 530 && o.A.n === 21 && o.A.ws === '30', 'Anfänger: 1 Runde, 530 s (11 × 30 s + 10 × 20 s), 21 Abschnitte: ' + JSON.stringify(o.A));
+          chk(o.F.r === 1 && o.F.dur === 640 && o.F.n === 21 && o.F.ws === '40' && /^0+$/.test(o.F.vars), 'Fortgeschritten: 1 Runde, 40 s, 640 s: ' + JSON.stringify(o.F));
+          chk(o.P.r === 2 && o.P.dur === 1120 && o.P.n === 43 && o.P.ws === '30' && o.P.vars.split('').every((c) => c === '1'), 'Profi: 2 Runden, schwerere Varianten, 1120 s (2 × 530 + 60): ' + JSON.stringify(o.P));
+          // Leiter unabhängig hergeleitet (Obergrenze 45 s, 2 Varianten: 3 + 1 + 3 = 7; Beckenheben/Good Morning mit 3 Varianten: 3 + 1 + 3 + 1 + 3 = 11; Seitstütz mit 60 s: 6 + 1 + 6 = 13)
+          // Gruppen: Rückenkette 7, Hüfte und Rumpf 13 (Seitstütz), Beweglichkeit 7 → ab Anfänger 6 Dauerstufen + 1 Runde + 27 = 34, ab Fortgeschritten (schon 40 s) 1 + 27 = 28,
+          // ab Profi (zweite Variante, 30 s, 2 Runden): Rückenkette 3, Hüfte 3 + 1 + 3 = 7 (Seitstütz nur 6), Beweglichkeit 3 → 13
+          const up = { r: 0, t: 0, p: 0 }, down = { r: 2, t: 2, p: 0 };
+          for (const [lv, n] of [['A', 34], ['F', 28], ['P', 13]]) {
+            st = newState(pr, lv); let ru = 0;
+            for (let i = 0; i < 80; i++) { const b = st.stage; applyProg(up); if (st.stage === b) break; if (st.ru && !ru) ru = st.ru; }
+            chk(st.stage === n, `Leiter ab ${lv}: ${st.stage} Stufen (erwartet ${n})`);
+            chk(Object.entries(st.ex).every(([id, x]) => x.s === EXI[id].variants.length - 1 && x.w === EXI[id].cap) && st.r === 2, `Leiter ab ${lv}: am Ende nicht alles am Maximum`);
+            if (lv === 'A') chk(ru === 7, 'Zweite Runde mit der 7. Stufe: ' + ru);
+            if (lv === 'F') chk(ru === 1, 'ab Fortgeschritten kommt die zweite Runde sofort: ' + ru);
+          }
+          for (const k of [1, 6, 7, 8, 12, 20]) { st = newState(pr, 'A'); const x0 = JSON.stringify(st); for (let i = 0; i < k; i++) applyProg(up); for (let i = 0; i < k; i++) applyProg(down); chk(JSON.stringify(st) === x0, `Auf und Ab um ${k} Stufen kehrt nicht zum Start zurück`); }
+          const NEU = ['cat-cow', 'ytw-raises', 'wall-angels', 'chest-opener'];
+          for (const id of NEU) { const e = EXI[id]; chk(e.tip && e.tip.length > 60 && e.tip.length < 220, id + ': Kurzbeschreibung fehlt oder ist unpassend lang'); chk(e.variants.length === 2, id + ': zwei Stufen'); }
+          { const e = EXI['chest-opener'], i = w.findIndex((x) => x.ex === 'chest-opener'), l = poseOf(w[i], 'F'), rr = poseOf(w[i + 1], 'F');
+            chk(e.sides.length === 2 && /links$/.test(w[i].n) && /rechts$/.test(w[i + 1].n) && w[i].sd === 0 && w[i + 1].sd === 1 && rr.a.every((v, k) => v === (k % 2 ? l.a[k] : 200 - l.a[k])) && rr.b.every((v, k) => v === (k % 2 ? l.b[k] : 200 - l.b[k])), 'Brustöffner: zwei Seiten, rechts gespiegelt'); }
+          chk(!EXI['cat-cow'].sides && !EXI['ytw-raises'].sides && !EXI['wall-angels'].sides, 'Katze-Kuh, Y-T-W-Heben und Wandengel ohne Seiten');
+          for (const id of NEU) { const e = EXI[id]; chk(JSON.stringify(e.pose.a) !== JSON.stringify(e.pose.b) && e.pose.a.length === 22 && e.pose.b.length === 22, id + ': zwei verschiedene Posen mit 11 Gelenkpunkten'); }
+        } finally { PR = p0; st = s0; }
+        return bad;
+      });
+      assert(!r.length, r.join(' | '));
+      // Level-Wahl, Start, ein Training
+      let t = await p.evaluate(() => { levelSheet('ruecken-schultern'); return document.getElementById('sh').innerText.replace(/\s+/g, ' '); });
+      assert(/Anfänger 8:50 Min · 1 Runde/.test(t) && /Fortgeschritten 10:40 Min · 1 Runde/.test(t) && /Profi 18:40 Min · 2 Runden/.test(t) && /freie Wand/.test(t) && /Tag 7, 14, 21 und 28/.test(t), 'Level-Wahl: ' + t);
+      await p.evaluate(() => closeSh());
+      await p.evaluate(() => startProg('ruecken-schultern', 'A')); await p.waitForFunction(() => PR.id === 'ruecken-schultern', { timeout: 8000 });
+      const h = await p.evaluate(() => ({ h1: document.querySelector('#m h1').textContent, sub: document.querySelector('#m h1 + .mut').textContent, info: document.getElementById('m').innerText.replace(/\s+/g, ' '), dp: document.documentElement.dataset.p, on: document.querySelector('#m .pc.on').innerText.replace(/\s+/g, ' ') }));
+      assert(/Tag 1 von 30/.test(h.h1) && /Rücken & Schultern · Stufe 0/.test(h.sub) && /8:50 Min 11 Übungen 1 Runde/.test(h.info) && /26 noch offen/.test(h.info) && h.dp === 'ruecken-schultern' && /^Rücken & Schultern 0 von 26 · Stufe 0$/.test(h.on), 'Startseite: ' + JSON.stringify(h));
+      // kein Programmname auf der Startseite wird abgeschnitten, auch nicht auf dem kleinsten Bildschirm
+      for (const [vw, vh] of [[390, 844], [375, 667]]) {
+        await p.setViewport({ width: vw, height: vh, deviceScaleFactor: 1 });
+        const cut = await p.evaluate(() => [...document.querySelectorAll('#m .pc b em')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+        assert(!cut.length, `Programmnamen abgeschnitten auf ${vw} × ${vh}: ` + cut.join(', '));
+      }
+      await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+      await trainAll(p); await feedback(p, [0, 0, 0]);
+      const af = await p.evaluate(async () => { const x = (await hAll()).at(-1); return { pid: x.programId, sid: x.sessionId, count: x.count, rounds: x.rounds, st: st.stage, ws: [...new Set(Object.values(st.ex).map((e) => e.w))].join(), pl: plan().ready }; });
+      assert(af.pid === 'ruecken-schultern' && af.sid === 'ruecken-schultern-einheit' && af.count === 11 && af.rounds === 1 && af.st === 1 && af.ws === '30,35' && !af.pl, 'nach dem Training (erste Gruppe, Rückenkette, 35 s): ' + JSON.stringify(af));
+      await yesterday(p);
+      const rd = await p.evaluate(() => { go('home'); const pl = plan(); return { ready: pl.ready, d: curDay(), info: document.getElementById('m').innerText.replace(/\s+/g, ' ') }; });
+      assert(rd.ready && rd.d === 2 && /9:05 Min 11 Übungen 1 Runde/.test(rd.info), 'am Tag danach: Tag 2, drei Abschnitte mit 35 s (3 × 35 + 8 × 30 + 10 × 20 = 545 s): ' + JSON.stringify(rd));
+      assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
+      return 'A 8:50 · F 10:40 · P 18:40 · Leiter 34/28/13 · Ruhetage 7/14/21/28';
     } finally { await a.ctx.close(); }
   });
 
