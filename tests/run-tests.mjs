@@ -971,7 +971,7 @@ if (browser) {
       const names = await a.page.evaluate((ids) => EXERCISES.filter((x) => ids.includes(x.id)).map((x) => x.name), V1_IDS);
       assert(canon(names) === canon(V1_IDS.map((id) => V3_NAME[id])), 'Anzeigenamen: ' + names.join(', '));
       const neu = await a.page.evaluate((ids) => EXERCISES.filter((x) => !ids.includes(x.id)).map((x) => x.id + '=' + x.name), V1_IDS);
-      assert(canon(neu) === canon(['dead-bug=Toter Käfer', 'mcgill-curl-up=Curl-up nach McGill', 'bicycle-crunch=Fahrrad-Crunch', 'bird-dog=Vogel-Hund', 'mountain-climbers=Bergsteiger', 'russian-twist=Russischer Twist', 'squat-jumps=Schnelle Kniebeuge', 'alternating-lunges=Ausfallschritt im Wechsel', 'burpees=Burpee', 'plank-jacks=Hampelmann im Stütz', 'skaters=Skater']), 'Namen der neuen Übungen: ' + neu.join(', '));
+      assert(canon(neu) === canon(['dead-bug=Toter Käfer', 'mcgill-curl-up=Curl-up nach McGill', 'bicycle-crunch=Fahrrad-Crunch', 'bird-dog=Vogel-Hund', 'mountain-climbers=Bergsteiger', 'russian-twist=Russischer Twist', 'squat-jumps=Schnelle Kniebeuge', 'alternating-lunges=Ausfallschritt im Wechsel', 'burpees=Burpee', 'plank-jacks=Hampelmann im Stütz', 'skaters=Skater', 'wall-sit=Wandsitz', 'calf-raises=Wadenheben', 'lateral-lunges=Seitlicher Ausfallschritt', 'step-ups=Aufstieg auf Stuhl', 'side-leg-raise=Seitliches Beinheben', 'single-leg-stand=Einbeinstand']), 'Namen der neuen Übungen: ' + neu.join(', '));
       return names.concat(neu.map((x) => x.split('=')[1])).join(', ');
     } finally { await a.ctx.close(); }
   });
@@ -1194,11 +1194,12 @@ if (browser) {
     try {
       const p = a.page;
       await p.setViewport({ width: 375, height: 667 });
+      const nP = await p.evaluate(() => PROGRAMS.length);
       const cards = () => p.evaluate(() => [...document.querySelectorAll('#m .pc')].map((b) => { const r = b.getBoundingClientRect(); return { id: b.getAttribute('onclick').match(/'(.+)'/)[1], on: b.classList.contains('on'), pressed: b.getAttribute('aria-pressed'), t: b.innerText.replace(/\s+/g, ' ').trim(), w: r.width, h: r.height, left: r.left, right: r.right, bar: b.querySelector('.bar i').style.width }; }));
       const geo = () => p.evaluate(() => { const v = document.querySelector('#m .pov'); return { sw: v.scrollWidth, cw: v.clientWidth, page: document.documentElement.scrollWidth, vw: innerWidth, btn: !!document.querySelector('#m button.p'), h1: document.querySelector('#m h1').textContent, sub: document.querySelector('#m h1 + .mut').textContent, sheetHidden: document.getElementById('sheet').classList.contains('hide') }; });
       // Start: Fit30 aktiv, Bauch & Rumpf neu
       let c = await cards(), g = await geo();
-      assert(c.length === 3 && c[0].id === 'fit30' && c[0].on && c[0].pressed === 'true' && !c[1].on && c[1].pressed === 'false' && c[2].id === 'hit-ganzkoerper' && !c[2].on, 'Karten: ' + JSON.stringify(c));
+      assert(c.length === nP && c[0].id === 'fit30' && c[0].on && c[0].pressed === 'true' && !c[1].on && c[1].pressed === 'false' && c[2].id === 'hit-ganzkoerper' && !c[2].on, 'Karten: ' + JSON.stringify(c));
       assert(c[0].t === 'Fit30 0 von 24 · Stufe 0' && c[1].t === 'Bauch & Rumpf Neu · Level wählen' && c[2].t === 'HIT Ganzkörper Neu · Level wählen' && c[0].bar === '0%', 'Texte: ' + c.map((x) => x.t).join(' | '));
       assert(c.every((x) => x.h >= 44 && x.w >= 140) && c[1].right <= g.vw && c[2].left < g.vw && c[2].right > g.vw && g.sw > g.cw && g.page <= g.vw, 'zwei Karten ganz sichtbar, die dritte ragt als Hinweis zum Wischen herein, Seite scrollt nicht: ' + JSON.stringify({ c, g }));
       assert(/Tag 1 von 30/.test(g.h1) && g.btn, 'Startseite zeigt weiter das aktive Programm mit Startknopf: ' + g.h1);
@@ -1237,10 +1238,10 @@ if (browser) {
       });
       c = await cards(); g = await geo();
       const act = c.find((x) => x.on);
-      assert(c.length === 7 && act.id === 'beweglich' && g.sw > g.cw && g.page <= g.vw, 'sieben Programme, Leiste scrollbar, Seite nicht: ' + JSON.stringify(g));
+      assert(c.length === nP + 4 && act.id === 'beweglich' && g.sw > g.cw && g.page <= g.vw, 'viele Programme, Leiste scrollbar, Seite nicht: ' + JSON.stringify(g));
       assert(act.left >= 0 && act.right <= g.vw && c.every((x) => x.h >= 44 && Math.abs(x.h - c[0].h) < 1), 'aktives Programm sichtbar, Karten gleich hoch: ' + JSON.stringify(c.map((x) => [x.id, Math.round(x.left), Math.round(x.right), Math.round(x.h)])));
       assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
-      return 'Karten mit Stand, Level-Wahl, Wechsel, Abgeschlossen, sieben Programme scrollbar';
+      return 'Karten mit Stand, Level-Wahl, Wechsel, Abgeschlossen, viele Programme scrollbar';
     } finally { await a.ctx.close(); }
   });
 
@@ -1330,7 +1331,7 @@ if (browser) {
           const q = (s) => document.querySelector(s), qa = (s) => [...document.querySelectorAll(s)];
           const n = q('nav').getBoundingClientRect();
           return {
-            date: q('#m .dl') && q('#m .dl').textContent, dataP: document.documentElement.dataset.p,
+            nP: PROGRAMS.length, date: q('#m .dl') && q('#m .dl').textContent, dataP: document.documentElement.dataset.p,
             icons: qa('#m .pc b svg').length, hero: !!q('#m .hero2'), chips: qa('#m .chip').map((c) => c.innerText.replace(/\s+/g, ' ').trim()),
             tiles: qa('#m .xt').length, tileSvg: qa('#m .xt svg').length, more: q('#m .xt.more') && q('#m .xt.more').textContent,
             btn: q('#m .hero2 button.p') && q('#m .hero2 button.p').innerText.trim(), btnH: q('#m .hero2 button.p').getBoundingClientRect().height,
@@ -1339,7 +1340,7 @@ if (browser) {
             nav: { l: n.left, r: n.right, b: n.bottom, t: n.top, h: n.height }, navBtnH: Math.min(...qa('nav button').map((b) => b.getBoundingClientRect().height)),
           };
         });
-        assert(/\d{1,2}\. \p{L}+$/u.test(g.date) && g.hero && g.icons === 3 && g.dataP === 'fit30', `${w}×${hgt}: Datum, Symbole, Heute-Karte: ` + JSON.stringify(g));
+        assert(/\d{1,2}\. \p{L}+$/u.test(g.date) && g.hero && g.icons === g.nP && g.dataP === 'fit30', `${w}×${hgt}: Datum, Symbole, Heute-Karte: ` + JSON.stringify(g));
         assert(g.chips.length === 3 && /^\d+:\d\d Min$/.test(g.chips[0]) && g.chips[1] === '13 Übungen' && g.chips[2] === '1 Runde', `${w}×${hgt}: Chips: ` + g.chips.join(' | '));
         assert(g.tiles === 4 && g.tileSvg === 3 && g.more === '+10' && /Training starten/.test(g.btn) && g.btnH >= 44, `${w}×${hgt}: Vorschau und Startknopf: ` + JSON.stringify(g));
         assert(g.stats.join(' | ') === '0 Einheiten | 24 noch offen | Tag 5 nächste Ruhe' && g.pills === 7 && g.pw <= g.vw, `${w}×${hgt}: Kennzahlen/Wochenleiste: ` + g.stats.join(' | '));
@@ -1352,7 +1353,7 @@ if (browser) {
       await p.setViewport({ width: 390, height: 844 });
       const col = await p.evaluate(async () => {
         const out = {};
-        for (const id of ['fit30', 'bauch-rumpf', 'hit-ganzkoerper']) {
+        for (const id of PROGRAMS.map((x) => x.id)) {
           if (!progress[id]) progress[id] = newState(PRI[id], 'A');
           useProgram(id); render();
           const rs = getComputedStyle(document.documentElement), btn = getComputedStyle(document.querySelector('#m .hero2 button.p'));
@@ -1364,9 +1365,9 @@ if (browser) {
         out.cards = [...document.querySelectorAll('#m .pc')].map((c) => c.getAttribute('style'));
         return out;
       });
-      const accs = ['fit30', 'bauch-rumpf', 'hit-ganzkoerper'].map((id) => col[id].btn);
-      assert(new Set(accs).size === 3 && ['fit30', 'bauch-rumpf', 'hit-ganzkoerper'].every((id) => col[id].dp === id && col[id].cardOn), 'Programmfarben: ' + JSON.stringify(col));
-      assert(col.cards.length === 3 && new Set(col.cards).size === 3, 'Karten tragen je eine eigene Farbe: ' + col.cards.join(' | '));
+      const ids = Object.keys(col).filter((k) => k !== 'tr' && k !== 'cards'), accs = ids.map((id) => col[id].btn);
+      assert(ids.length >= 4 && new Set(accs).size === ids.length && ids.every((id) => col[id].dp === id && col[id].cardOn), 'Programmfarben: ' + JSON.stringify(col));
+      assert(col.cards.length === ids.length && new Set(col.cards).size === ids.length, 'Karten tragen je eine eigene Farbe: ' + col.cards.join(' | '));
       assert(col.tr.ac === col.tr.ac0 && col.tr.ac !== '', 'Trainingsbildschirm behält den Standardton: ' + JSON.stringify(col.tr));
       // Ruhetag: keine Heute-Kennzahlen eines Starts, kein Startknopf, Hinweistext bleibt
       await p.evaluate(() => { useProgram('fit30'); st = progress.fit30 = newState(PR, 'A'); hist = []; for (let d = 1; d <= 4; d++) hist.push({ programId: 'fit30', status: 'done', day: d, date: new Date(Date.now() - (5 - d) * 864e5).toISOString(), total: 700, segments: [], count: 13, rounds: 1 }); render(); });
@@ -1410,6 +1411,69 @@ if (browser) {
       });
       assert(tr.radius >= 16 && tr.ac === tr.ac0 && tr.ac !== tr.prog && tr.restAc === tr.rest && tr.restBg !== tr.bg, 'Trainingsbild: ' + JSON.stringify(tr));
       return 'Programmkopf, Legende, Kennzahlen, Statussymbole, Karte um die Animation, Farben im Training';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B39', 'Beine & Gesäß: Aufbau, Dauer je Level, Rhythmus jeden zweiten Tag, Leiter (38/32/16 Stufen), sechs neue Übungen mit Beschreibung, Seiten gespiegelt, Level-Wahl und ein Training', async () => {
+    const a = await freshApp();
+    try {
+      const p = a.page;
+      const r = await p.evaluate(() => {
+        const bad = [], chk = (c, m) => { if (!c) bad.push(m); };
+        const p0 = PR, s0 = st, pr = PRI['beine-gesaess'], o = {};
+        chk(pr && pr.hue === 4 && pr.icon === 'legs' && PROGRAMS[3] === pr, 'Programm an vierter Stelle mit Farbe 4 und Symbol');
+        PR = pr;
+        try {
+          const se = SEI['beine-gesaess-einheit'], w = expand(se);
+          chk(w.length === 13 && w.map((x) => x.n).join() === 'Kniebeuge,Beckenheben,Ausfallschritt rückwärts,Wadenheben,Seitlicher Ausfallschritt,Good Morning,Aufstieg auf Stuhl links,Aufstieg auf Stuhl rechts,Wandsitz,Seitliches Beinheben links,Seitliches Beinheben rechts,Einbeinstand links,Einbeinstand rechts', 'Reihenfolge: ' + w.map((x) => x.n).join());
+          const tr = pr.days.map((d, i) => d.session ? i + 1 : 0).filter(Boolean);
+          chk(pr.days.length === 30 && tr.length === 15 && tr.join() === '1,3,5,7,9,11,13,15,17,19,21,23,25,27,29' && tr.every((d, i) => i === 0 || d - tr[i - 1] === 2), 'Tage: 15 Trainingstage, jeden zweiten Tag, nie zwei hintereinander: ' + tr.join());
+          for (const lv of LV) { st = newState(pr, lv); o[lv] = { r: st.r, dur: segsDur(buildSegs(se)), n: buildSegs(se).length, vars: pr.groups.flat().map((id) => st.ex[id].s).join(''), ws: [...new Set(Object.values(st.ex).map((e) => e.w))].join() }; }
+          chk(o.A.r === 1 && o.A.dur === 630 && o.A.n === 25 && o.A.ws === '30', 'Anfänger: 1 Runde, 630 s (13 × 30 s + 12 × 20 s), 25 Abschnitte: ' + JSON.stringify(o.A));
+          chk(o.F.r === 1 && o.F.dur === 760 && o.F.n === 25 && o.F.ws === '40' && /^0+$/.test(o.F.vars), 'Fortgeschritten: 1 Runde, 40 s, 760 s: ' + JSON.stringify(o.F));
+          chk(o.P.r === 2 && o.P.dur === 1320 && o.P.n === 51 && o.P.ws === '30' && o.P.vars.split('').every((c) => c === '1'), 'Profi: 2 Runden, schwerere Varianten, 1320 s (2 × 630 + 60): ' + JSON.stringify(o.P));
+          // Leiter unabhängig hergeleitet (Obergrenze 45 s, 2 Varianten: 3 + 1 + 3 = 7; Beckenheben/Good Morning mit 3 Varianten: 3 + 1 + 3 + 1 + 3 = 11; Wandsitz/Einbeinstand mit 60 s: 6 + 1 + 6 = 13)
+          // Gruppen: Kraft 7, Hüfte 11, Halt 13 → ab Anfänger 6 Dauerstufen + 1 Runde + 31 = 38, ab Fortgeschritten (schon 40 s) 1 + 31 = 32,
+          // ab Profi (zweite Variante, 30 s, 2 Runden): Kraft 3, Hüfte 3 + 1 + 3 = 7, Halt 6 → 16
+          const up = { r: 0, t: 0, p: 0 }, down = { r: 2, t: 2, p: 0 };
+          for (const [lv, n] of [['A', 38], ['F', 32], ['P', 16]]) {
+            st = newState(pr, lv); let ru = 0;
+            for (let i = 0; i < 80; i++) { const b = st.stage; applyProg(up); if (st.stage === b) break; if (st.ru && !ru) ru = st.ru; }
+            chk(st.stage === n, `Leiter ab ${lv}: ${st.stage} Stufen (erwartet ${n})`);
+            chk(Object.entries(st.ex).every(([id, x]) => x.s === EXI[id].variants.length - 1 && x.w === EXI[id].cap) && st.r === 2, `Leiter ab ${lv}: am Ende nicht alles am Maximum`);
+            if (lv === 'A') chk(ru === 7, 'Zweite Runde mit der 7. Stufe: ' + ru);
+            if (lv === 'F') chk(ru === 1, 'ab Fortgeschritten kommt die zweite Runde sofort: ' + ru);
+          }
+          for (const k of [1, 6, 7, 8, 12, 20]) { st = newState(pr, 'A'); const x0 = JSON.stringify(st); for (let i = 0; i < k; i++) applyProg(up); for (let i = 0; i < k; i++) applyProg(down); chk(JSON.stringify(st) === x0, `Auf und Ab um ${k} Stufen kehrt nicht zum Start zurück`); }
+          const NEU = ['wall-sit', 'calf-raises', 'lateral-lunges', 'step-ups', 'side-leg-raise', 'single-leg-stand'];
+          for (const id of NEU) { const e = EXI[id]; chk(e.tip && e.tip.length > 60 && e.tip.length < 220, id + ': Kurzbeschreibung fehlt oder ist unpassend lang'); chk(e.variants.length === 2, id + ': zwei Stufen'); }
+          for (const id of ['step-ups', 'side-leg-raise', 'single-leg-stand']) {
+            const e = EXI[id], i = w.findIndex((x) => x.ex === id), l = poseOf(w[i], 'F'), rr = poseOf(w[i + 1], 'F');
+            chk(e.sides.length === 2 && /links$/.test(w[i].n) && /rechts$/.test(w[i + 1].n) && w[i].sd === 0 && w[i + 1].sd === 1 && rr.a.every((v, k) => v === (k % 2 ? l.a[k] : 200 - l.a[k])) && rr.b.every((v, k) => v === (k % 2 ? l.b[k] : 200 - l.b[k])), id + ': zwei Seiten, rechts gespiegelt');
+          }
+          chk(!EXI['wall-sit'].sides && !EXI['calf-raises'].sides && !EXI['lateral-lunges'].sides, 'Wandsitz, Wadenheben und Seitlicher Ausfallschritt ohne Seiten');
+        } finally { PR = p0; st = s0; }
+        return bad;
+      });
+      assert(!r.length, r.join(' | '));
+      // Level-Wahl, Start, ein Training, Rhythmus
+      let t = await p.evaluate(() => { levelSheet('beine-gesaess'); return document.getElementById('sh').innerText.replace(/\s+/g, ' '); });
+      assert(/Anfänger 10:30 Min · 1 Runde/.test(t) && /Fortgeschritten 12:40 Min · 1 Runde/.test(t) && /Profi 22:00 Min · 2 Runden/.test(t) && /stabilen Stuhl/.test(t) && /jeden zweiten Tag/.test(t), 'Level-Wahl: ' + t);
+      await p.evaluate(() => closeSh());
+      await p.evaluate(() => startProg('beine-gesaess', 'A')); await p.waitForFunction(() => PR.id === 'beine-gesaess', { timeout: 8000 });
+      const h = await p.evaluate(() => ({ h1: document.querySelector('#m h1').textContent, sub: document.querySelector('#m h1 + .mut').textContent, info: document.getElementById('m').innerText.replace(/\s+/g, ' '), dp: document.documentElement.dataset.p, on: document.querySelector('#m .pc.on').innerText.replace(/\s+/g, ' ') }));
+      assert(/Tag 1 von 30/.test(h.h1) && /Beine & Gesäß · Stufe 0/.test(h.sub) && /10:30 Min 13 Übungen 1 Runde/.test(h.info) && /15 noch offen/.test(h.info) && h.dp === 'beine-gesaess' && /^Beine & Gesäß 0 von 15 · Stufe 0$/.test(h.on), 'Startseite: ' + JSON.stringify(h));
+      await trainAll(p); await feedback(p, [0, 0, 0]);
+      const af = await p.evaluate(async () => { const x = (await hAll()).at(-1); return { pid: x.programId, sid: x.sessionId, count: x.count, rounds: x.rounds, st: st.stage, ws: [...new Set(Object.values(st.ex).map((e) => e.w))].join(), pl: plan().ready }; });
+      assert(af.pid === 'beine-gesaess' && af.sid === 'beine-gesaess-einheit' && af.count === 13 && af.rounds === 1 && af.st === 1 && af.ws === '35,30' && !af.pl, 'nach dem Training (erste Gruppe 35 s): ' + JSON.stringify(af));
+      await yesterday(p);
+      let rd = await p.evaluate(() => { go('home'); const pl = plan(); return { ready: pl.ready, rest: pl.restNo, h1: document.querySelector('#m h1').textContent }; });
+      assert(!rd.ready && rd.rest === 2 && /Ruhetag/.test(rd.h1), 'Tag danach ist Ruhetag: ' + JSON.stringify(rd));
+      await p.evaluate(async () => { const t = new Date(); t.setDate(t.getDate() - 2); const hh = await hAll(); for (const x of hh) { x.date = t.toISOString(); await tx('hist', 'readwrite', (s) => s.put(x)); } hist = await hAll(); });
+      rd = await p.evaluate(() => { go('home'); const pl = plan(); return { ready: pl.ready, d: curDay(), info: document.getElementById('m').innerText.replace(/\s+/g, ' ') }; });
+      assert(rd.ready && rd.d === 3 && /10:55 Min 13 Übungen 1 Runde/.test(rd.info), 'zwei Tage später: Tag 3, fünf Abschnitte mit 35 s (5 × 35 + 8 × 30 + 12 × 20 = 655 s): ' + JSON.stringify(rd));
+      assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
+      return 'A 10:30 · F 12:40 · P 22:00 · Leiter 38/32/16 · jeden zweiten Tag';
     } finally { await a.ctx.close(); }
   });
 
