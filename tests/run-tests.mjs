@@ -971,7 +971,7 @@ if (browser) {
       const names = await a.page.evaluate((ids) => EXERCISES.filter((x) => ids.includes(x.id)).map((x) => x.name), V1_IDS);
       assert(canon(names) === canon(V1_IDS.map((id) => V3_NAME[id])), 'Anzeigenamen: ' + names.join(', '));
       const neu = await a.page.evaluate((ids) => EXERCISES.filter((x) => !ids.includes(x.id)).map((x) => x.id + '=' + x.name), V1_IDS);
-      assert(canon(neu) === canon(['dead-bug=Toter Käfer', 'mcgill-curl-up=Curl-up nach McGill', 'bicycle-crunch=Fahrrad-Crunch', 'bird-dog=Vogel-Hund', 'mountain-climbers=Bergsteiger', 'russian-twist=Russischer Twist', 'squat-jumps=Schnelle Kniebeuge', 'alternating-lunges=Ausfallschritt im Wechsel', 'burpees=Burpee', 'plank-jacks=Hampelmann im Stütz', 'skaters=Skater', 'wall-sit=Wandsitz', 'calf-raises=Wadenheben', 'lateral-lunges=Seitlicher Ausfallschritt', 'step-ups=Aufstieg auf Stuhl', 'side-leg-raise=Seitliches Beinheben', 'single-leg-stand=Einbeinstand', 'cat-cow=Katze-Kuh', 'ytw-raises=Y-T-W-Heben', 'wall-angels=Wandengel', 'chest-opener=Brustöffner']), 'Namen der neuen Übungen: ' + neu.join(', '));
+      assert(canon(neu) === canon(['dead-bug=Toter Käfer', 'mcgill-curl-up=Curl-up nach McGill', 'bicycle-crunch=Fahrrad-Crunch', 'bird-dog=Vogel-Hund', 'mountain-climbers=Bergsteiger', 'russian-twist=Russischer Twist', 'squat-jumps=Schnelle Kniebeuge', 'alternating-lunges=Ausfallschritt im Wechsel', 'burpees=Burpee', 'plank-jacks=Hampelmann im Stütz', 'skaters=Skater', 'wall-sit=Wandsitz', 'calf-raises=Wadenheben', 'lateral-lunges=Seitlicher Ausfallschritt', 'step-ups=Aufstieg auf Stuhl', 'side-leg-raise=Seitliches Beinheben', 'single-leg-stand=Einbeinstand', 'cat-cow=Katze-Kuh', 'ytw-raises=Y-T-W-Heben', 'wall-angels=Wandengel', 'chest-opener=Brustöffner', 'calf-stretch=Wadendehnung', 'hip-flexor-stretch=Hüftbeuger-Dehnung', 'hamstring-stretch=Beinbeuger-Dehnung', 'glute-stretch=Gesäßdehnung', 'chest-stretch=Brustdehnung', 'childs-pose=Kind-Haltung']), 'Namen der neuen Übungen: ' + neu.join(', '));
       return names.concat(neu.map((x) => x.split('=')[1])).join(', ');
     } finally { await a.ctx.close(); }
   });
@@ -1540,6 +1540,81 @@ if (browser) {
       assert(rd.ready && rd.d === 2 && /9:05 Min 11 Übungen 1 Runde/.test(rd.info), 'am Tag danach: Tag 2, drei Abschnitte mit 35 s (3 × 35 + 8 × 30 + 10 × 20 = 545 s): ' + JSON.stringify(rd));
       assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
       return 'A 8:50 · F 10:40 · P 18:40 · Leiter 34/28/13 · Ruhetage 7/14/21/28';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B41', 'Beweglichkeit: Aufbau, Haltezeit je Level, Ruhetage 7/14/21/28, Leiter (31/21/12 Stufen, Level liegen auf einer Leiter), sechs neue Übungen mit Beschreibung, Seiten gespiegelt, Level-Wahl und ein Training', async () => {
+    const a = await freshApp();
+    try {
+      const p = a.page;
+      const r = await p.evaluate(() => {
+        const bad = [], chk = (c, m) => { if (!c) bad.push(m); };
+        const p0 = PR, s0 = st, pr = PRI['beweglichkeit'], o = {};
+        chk(pr && pr.hue === 6 && pr.icon === 'flex' && PROGRAMS[5] === pr, 'Programm an sechster Stelle mit Farbe 6 und Symbol');
+        PR = pr;
+        try {
+          const se = SEI['beweglichkeit-einheit'], w = expand(se);
+          chk(w.length === 12 && w.map((x) => x.n).join() === 'Wadendehnung links,Wadendehnung rechts,Hüftbeuger-Dehnung links,Hüftbeuger-Dehnung rechts,Beinbeuger-Dehnung links,Beinbeuger-Dehnung rechts,Gesäßdehnung links,Gesäßdehnung rechts,Brustöffner links,Brustöffner rechts,Brustdehnung,Kind-Haltung', 'Reihenfolge: ' + w.map((x) => x.n).join());
+          const rest = pr.days.map((d, i) => d.rest ? i + 1 : 0).filter(Boolean);
+          chk(pr.days.length === 30 && rest.join() === '7,14,21,28' && pr.days.filter((d) => d.session).length === 26, 'Tage: 26 Trainingstage, Ruhetage 7, 14, 21, 28: ' + rest.join());
+          for (const lv of LV) { st = newState(pr, lv); o[lv] = { r: st.r, dur: segsDur(buildSegs(se)), n: buildSegs(se).length, vars: pr.groups.flat().map((id) => st.ex[id].s).join(''), ws: [...new Set(Object.values(st.ex).map((e) => e.w))].join() }; }
+          // Pausen: 10 s nach jedem Abschnitt außer vor der Brustdehnung (5 s) → je Runde 10 × 10 + 5 = 105 s; Rundenpause 30 s
+          chk(o.A.r === 1 && o.A.dur === 345 && o.A.n === 23 && o.A.ws === '20' && /^0+$/.test(o.A.vars), 'Anfänger: 1 Runde, 20 s Halten, 345 s (12 × 20 s + 105 s Pausen), 23 Abschnitte: ' + JSON.stringify(o.A));
+          chk(o.F.r === 2 && o.F.dur === 960 && o.F.n === 47 && o.F.ws === '30' && /^0+$/.test(o.F.vars), 'Fortgeschritten: 2 Runden, 30 s, 960 s (2 × 465 + 30): ' + JSON.stringify(o.F));
+          chk(o.P.r === 2 && o.P.dur === 1320 && o.P.n === 47 && o.P.ws === '45' && /^0+$/.test(o.P.vars), 'Profi: 2 Runden, 45 s, 1320 s (2 × 645 + 30): ' + JSON.stringify(o.P));
+          // Leiter unabhängig hergeleitet: Dauer 20 → 35 (r2at) = 3 Schritte je Gruppe, 3 Gruppen = 9 Stufen, dann die zweite Runde (Dauer zurück auf 30 s) = Stufe 10,
+          // danach je Gruppe 30 → 45 (3) + schwerere Variante (1) + 30 → 45 (3) = 7, drei Gruppen = 21 → ab Anfänger 9 + 1 + 21 = 31, ab Fortgeschritten 21,
+          // ab Profi (45 s, 1. Variante) je Gruppe 1 + 3 = 4 → 12
+          const up = { r: 0, t: 0, p: 0 }, down = { r: 2, t: 2, p: 0 };
+          for (const [lv, n] of [['A', 31], ['F', 21], ['P', 12]]) {
+            st = newState(pr, lv); let ru = 0;
+            for (let i = 0; i < 80; i++) { const b = st.stage; applyProg(up); if (st.stage === b) break; if (st.ru && !ru) ru = st.ru; }
+            chk(st.stage === n, `Leiter ab ${lv}: ${st.stage} Stufen (erwartet ${n})`);
+            chk(Object.entries(st.ex).every(([id, x]) => x.s === EXI[id].variants.length - 1 && x.w === EXI[id].cap) && st.r === 2, `Leiter ab ${lv}: am Ende nicht alles am Maximum`);
+            if (lv === 'A') chk(ru === 10, 'Zweite Runde mit der 10. Stufe: ' + ru);
+            if (lv === 'F') chk(ru === 0, 'ab Fortgeschritten gibt es keine neue Runde mehr: ' + ru);
+          }
+          // Fortgeschritten (Stufe 10) und Profi (Stufe 19) liegen auf der Leiter ab Anfänger
+          for (const [k, lv] of [[10, 'F'], [19, 'P']]) {
+            st = newState(pr, 'A'); for (let i = 0; i < k; i++) applyProg(up);
+            const ref = newState(pr, lv);
+            chk(st.r === ref.r && JSON.stringify(st.ex) === JSON.stringify(ref.ex), `Stufe ${k} ab Anfänger entspricht dem Start von ${lv}: ` + JSON.stringify(st.ex) + ' gegen ' + JSON.stringify(ref.ex));
+          }
+          for (const k of [1, 9, 10, 11, 19, 25]) { st = newState(pr, 'A'); const x0 = JSON.stringify(st); for (let i = 0; i < k; i++) applyProg(up); for (let i = 0; i < k; i++) applyProg(down); chk(JSON.stringify(st) === x0, `Auf und Ab um ${k} Stufen kehrt nicht zum Start zurück`); }
+          for (const k of [1, 5, 9]) { st = newState(pr, 'F'); const x0 = JSON.stringify(st); for (let i = 0; i < k; i++) applyProg(up); for (let i = 0; i < k; i++) applyProg(down); chk(JSON.stringify(st) === x0, `Fortgeschritten: Auf und Ab um ${k} Stufen kehrt nicht zum Start zurück`); }
+          const NEU = ['calf-stretch', 'hip-flexor-stretch', 'hamstring-stretch', 'glute-stretch', 'chest-stretch', 'childs-pose'];
+          for (const id of NEU) { const e = EXI[id]; chk(e.tip && e.tip.length > 60 && e.tip.length < 220, id + ': Kurzbeschreibung fehlt oder ist unpassend lang'); chk(e.variants.length === 2 && e.cap === 45, id + ': zwei Stufen, Obergrenze 45 s'); chk(JSON.stringify(e.pose.a) !== JSON.stringify(e.pose.b) && e.pose.a.length === 22 && e.pose.b.length === 22, id + ': zwei verschiedene Posen mit 11 Gelenkpunkten'); }
+          for (const id of ['calf-stretch', 'hip-flexor-stretch', 'hamstring-stretch', 'glute-stretch', 'chest-opener']) {
+            const e = EXI[id], i = w.findIndex((x) => x.ex === id), l = poseOf(w[i], 'F'), rr = poseOf(w[i + 1], 'F');
+            chk(e.sides.length === 2 && /links$/.test(w[i].n) && /rechts$/.test(w[i + 1].n) && w[i].sd === 0 && w[i + 1].sd === 1 && rr.a.every((v, k) => v === (k % 2 ? l.a[k] : 200 - l.a[k])) && rr.b.every((v, k) => v === (k % 2 ? l.b[k] : 200 - l.b[k])), id + ': zwei Seiten, rechts gespiegelt');
+          }
+          chk(!EXI['chest-stretch'].sides && !EXI['childs-pose'].sides, 'Brustdehnung und Kind-Haltung ohne Seiten');
+        } finally { PR = p0; st = s0; }
+        return bad;
+      });
+      assert(!r.length, r.join(' | '));
+      // Level-Wahl, Start, ein Training
+      let t = await p.evaluate(() => { levelSheet('beweglichkeit'); return document.getElementById('sh').innerText.replace(/\s+/g, ' '); });
+      assert(/Anfänger 5:45 Min · 1 Runde/.test(t) && /Fortgeschritten 16:00 Min · 2 Runden/.test(t) && /Profi 22:00 Min · 2 Runden/.test(t) && /freie Wand/.test(t) && /Tag 7, 14, 21 und 28/.test(t), 'Level-Wahl: ' + t);
+      await p.evaluate(() => closeSh());
+      await p.evaluate(() => startProg('beweglichkeit', 'A')); await p.waitForFunction(() => PR.id === 'beweglichkeit', { timeout: 8000 });
+      await p.waitForFunction(() => /beweglichkeit/.test((document.querySelector('#m .pc.on') || { getAttribute: () => '' }).getAttribute('onclick')), { timeout: 8000 });
+      const h = await p.evaluate(() => ({ h1: document.querySelector('#m h1').textContent, sub: document.querySelector('#m h1 + .mut').textContent, info: document.getElementById('m').innerText.replace(/\s+/g, ' '), dp: document.documentElement.dataset.p, on: document.querySelector('#m .pc.on').innerText.replace(/\s+/g, ' ') }));
+      assert(/Tag 1 von 30/.test(h.h1) && /Beweglichkeit · Stufe 0/.test(h.sub) && /5:45 Min 12 Übungen 1 Runde/.test(h.info) && /26 noch offen/.test(h.info) && h.dp === 'beweglichkeit' && /^Beweglichkeit 0 von 26 · Stufe 0$/.test(h.on), 'Startseite: ' + JSON.stringify(h));
+      for (const [vw, vh] of [[390, 844], [375, 667]]) {
+        await p.setViewport({ width: vw, height: vh, deviceScaleFactor: 1 });
+        const cut = await p.evaluate(() => [...document.querySelectorAll('#m .pc b em')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
+        assert(!cut.length, `Programmnamen abgeschnitten auf ${vw} × ${vh}: ` + cut.join(', '));
+      }
+      await p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+      await trainAll(p); await feedback(p, [0, 0, 0]);
+      const af = await p.evaluate(async () => { const x = (await hAll()).at(-1); return { pid: x.programId, sid: x.sessionId, count: x.count, rounds: x.rounds, st: st.stage, ws: [...new Set(Object.values(st.ex).map((e) => e.w))].join(), pl: plan().ready }; });
+      assert(af.pid === 'beweglichkeit' && af.sid === 'beweglichkeit-einheit' && af.count === 12 && af.rounds === 1 && af.st === 1 && af.ws === '25,20' && !af.pl, 'nach dem Training (erste Gruppe, Wade und Hüftbeuger, 25 s): ' + JSON.stringify(af));
+      await yesterday(p);
+      const rd = await p.evaluate(() => { go('home'); const pl = plan(); return { ready: pl.ready, d: curDay(), info: document.getElementById('m').innerText.replace(/\s+/g, ' ') }; });
+      assert(rd.ready && rd.d === 2 && /6:05 Min 12 Übungen 1 Runde/.test(rd.info), 'am Tag danach: Tag 2, vier Abschnitte mit 25 s (4 × 25 + 8 × 20 + 105 = 365 s): ' + JSON.stringify(rd));
+      assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
+      return 'A 5:45 · F 16:00 · P 22:00 · Leiter 31/21/12 · Ruhetage 7/14/21/28';
     } finally { await a.ctx.close(); }
   });
 

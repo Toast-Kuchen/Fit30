@@ -9,9 +9,9 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Fit30</title>
 <style>
-:root{--bg:#EAF0F4;--card:#fff;--tx:#0B1220;--mut:#5B6779;--line:#d3dce5;--ac:#2F6BFF;--ac0:#2F6BFF;--ph1:#2F6BFF;--ph2:#E0560F;--ph3:#E5484D;--ph4:#8A4FD8;--ph5:#0E7490;--onac:#fff;--rest:#E8960C;--ok:#1FA46B}
-:root[data-theme=dark]{--bg:#0B1220;--card:#141D30;--tx:#EEF3FA;--mut:#8D9BB3;--line:#243049;--ac:#5B8CFF;--ac0:#5B8CFF;--ph1:#5B8CFF;--ph2:#FF8A4C;--ph3:#FF6B6B;--ph4:#B48CFF;--ph5:#3CC8E4;--onac:#0B1220;--rest:#FFB020;--ok:#3DD08F}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0B1220;--card:#141D30;--tx:#EEF3FA;--mut:#8D9BB3;--line:#243049;--ac:#5B8CFF;--ac0:#5B8CFF;--ph1:#5B8CFF;--ph2:#FF8A4C;--ph3:#FF6B6B;--ph4:#B48CFF;--ph5:#3CC8E4;--onac:#0B1220;--rest:#FFB020;--ok:#3DD08F}}
+:root{--bg:#EAF0F4;--card:#fff;--tx:#0B1220;--mut:#5B6779;--line:#d3dce5;--ac:#2F6BFF;--ac0:#2F6BFF;--ph1:#2F6BFF;--ph2:#E0560F;--ph3:#E5484D;--ph4:#8A4FD8;--ph5:#0E7490;--ph6:#C0267F;--onac:#fff;--rest:#E8960C;--ok:#1FA46B}
+:root[data-theme=dark]{--bg:#0B1220;--card:#141D30;--tx:#EEF3FA;--mut:#8D9BB3;--line:#243049;--ac:#5B8CFF;--ac0:#5B8CFF;--ph1:#5B8CFF;--ph2:#FF8A4C;--ph3:#FF6B6B;--ph4:#B48CFF;--ph5:#3CC8E4;--ph6:#F472B6;--onac:#0B1220;--rest:#FFB020;--ok:#3DD08F}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0B1220;--card:#141D30;--tx:#EEF3FA;--mut:#8D9BB3;--line:#243049;--ac:#5B8CFF;--ac0:#5B8CFF;--ph1:#5B8CFF;--ph2:#FF8A4C;--ph3:#FF6B6B;--ph4:#B48CFF;--ph5:#3CC8E4;--ph6:#F472B6;--onac:#0B1220;--rest:#FFB020;--ok:#3DD08F}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--tx);font:17px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 0;overflow-x:hidden}
@@ -56,7 +56,7 @@ nav button{display:flex;flex-direction:column;align-items:center;justify-content
 .nxc{background:var(--card);border-radius:16px;padding:10px 14px;text-align:center;font-weight:600}
 .ctl{grid-template-columns:2fr 1fr 1fr;margin-top:10px}.ctl button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.ctl small{font-size:12px;font-weight:600}.ctl #bP{font-size:20px}
 .hero{display:flex;gap:18px;align-items:center}.strip{display:flex;gap:6px;padding:2px 0}
-:root[data-p=bauch-rumpf]{--ac:var(--ph2)}:root[data-p=hit-ganzkoerper]{--ac:var(--ph3)}:root[data-p=beine-gesaess]{--ac:var(--ph4)}:root[data-p=ruecken-schultern]{--ac:var(--ph5)}
+:root[data-p=bauch-rumpf]{--ac:var(--ph2)}:root[data-p=hit-ganzkoerper]{--ac:var(--ph3)}:root[data-p=beine-gesaess]{--ac:var(--ph4)}:root[data-p=ruecken-schultern]{--ac:var(--ph5)}:root[data-p=beweglichkeit]{--ac:var(--ph6)}
 .dl{font-size:13px;color:var(--mut);margin:0 2px 8px}
 .hero2{display:flex;flex-direction:column;background:var(--card);background:color-mix(in srgb,var(--ac) 15%,var(--card));border-radius:24px;padding:16px;margin:12px 0}
 .hero2 h1{font-size:30px;margin:0 0 12px}.hero2 .sub{order:-1;font-size:13px}
@@ -137,6 +137,13 @@ const CK0=[124,68,110,78,58,72,110,93,110,108,116,93,116,108,58,108,26,108,62,10
 const YT0=[150,90,136,96,80,104,158,88,180,78,160,92,182,82,52,104,24,106,52,104,24,106],YT1=[150,88,136,94,80,104,140,78,142,64,144,80,146,66,52,104,24,106,52,104,24,106];
 const WA0=[100,30,100,42,100,70,84,52,84,34,88,52,88,34,101,92,102,112,99,92,100,112],WA1=[100,30,100,42,100,70,84,28,84,10,88,28,88,10,101,92,102,112,99,92,100,112];
 const CO0=[64,64,78,64,136,64,78,42,78,22,82,44,82,24,140,38,112,38,144,42,116,44],CO1=[64,64,78,64,136,64,78,86,78,106,82,44,82,24,140,38,112,38,144,42,116,44];
+// Beweglichkeit: Wadendehnung (CS), Hüftbeuger-Dehnung (HF), Beinbeuger-Dehnung (HM), Gesäßdehnung (GL), Brustdehnung (CT), Kind-Haltung (KH); 0 = Ausgangsstellung, 1 = tiefer in der Dehnung
+const CS0=[112,30,106,42,84,70,124,42,142,42,124,46,142,46,100,92,108,112,68,92,54,112],CS1=[120,34,114,46,90,72,130,46,146,46,130,50,146,50,108,92,110,112,72,92,52,112];
+const HF0=[88,24,88,36,86,72,100,54,116,72,102,56,118,74,120,78,122,112,72,106,36,110],HF1=[98,24,98,36,98,74,112,56,124,72,114,58,126,74,128,82,128,112,82,106,46,110];
+const HM0=[62,56,64,68,64,104,90,92,112,104,92,94,114,106,104,106,140,106,84,82,92,106],HM1=[102,72,90,78,64,104,116,94,136,104,118,96,138,106,104,106,140,106,84,82,92,106];
+const GL0=[28,104,40,106,92,106,64,98,86,94,66,100,88,96,116,80,134,106,122,70,112,84],GL1=[28,104,40,106,92,106,66,92,92,80,68,94,94,82,100,76,128,90,108,72,101,78];
+const CT0=[70,46,68,58,66,92,60,74,56,90,62,76,58,92,98,108,56,110,100,110,58,111],CT1=[72,44,68,58,66,92,54,66,40,76,56,68,42,78,98,108,56,110,100,110,58,111];
+const KH0=[102,100,88,88,54,94,112,98,138,108,114,100,140,110,92,108,52,110,94,109,54,111],KH1=[104,102,90,90,52,96,114,100,144,108,116,102,146,110,90,108,50,110,92,109,52,111];
 /* Übung: id (stabil, wird in Fortschritt und Verlauf gespeichert), name, type ('zeit' = Arbeitsdauer in Sekunden),
    variants (normal → schwerer, keine erleichterten Varianten), cap (Obergrenze der Arbeitsdauer in s), pose {a,b,per,fast} (zwei Posen, Sekunden je Bewegung,
    fast = Faktor je Level), sides (optional: je Seite ein eigener Abschnitt, mir = gespiegelte Animation), tip (Kurzbeschreibung, erscheint im Training; jede Übung hat eine) */
@@ -173,7 +180,13 @@ const EXERCISES=[
  {id:'cat-cow',name:'Katze-Kuh',type:'zeit',variants:['Katze-Kuh','Katze-Kuh, 3 s Halten je Endstellung'],cap:45,pose:{a:CK0,b:CK1,per:4},tip:'Vierfüßlerstand, Hände unter den Schultern, Knie unter den Hüften. Beim Ausatmen den Rücken rund machen und das Kinn zur Brust nehmen, beim Einatmen den Bauch senken und den Blick heben. Langsam und weich.'},
  {id:'ytw-raises',name:'Y-T-W-Heben',type:'zeit',variants:['Y-T-W-Heben','Y-T-W-Heben, 2 s Halten oben'],cap:45,pose:{a:YT0,b:YT1,per:4},tip:'Auf dem Bauch, Stirn nah am Boden. Die gestreckten Arme nacheinander als Y, T und W anheben, die Schulterblätter zusammenziehen, Daumen zur Decke. Der Nacken bleibt lang.'},
  {id:'wall-angels',name:'Wandengel',type:'zeit',variants:['Wandengel','Wandengel, 2 s Halten oben'],cap:45,pose:{a:WA0,b:WA1,per:4},tip:'Mit Rücken und Kopf an der Wand stehen, Füße einen kleinen Schritt davor. Ellbogen und Handrücken an der Wand nach oben schieben, bis die Arme fast gestreckt sind, dann langsam senken. Kein Hohlkreuz.'},
- {id:'chest-opener',name:'Brustöffner',type:'zeit',variants:['Brustöffner','Brustöffner, 3 s Halten in der Drehung'],cap:45,pose:{a:CO0,b:CO1,per:4},sides:[{name:'Brustöffner links'},{name:'Brustöffner rechts',mir:true}],tip:'Auf der Seite liegen, Knie angewinkelt, Arme vor der Brust gestreckt. Den oberen Arm im Bogen nach hinten öffnen, der Blick folgt der Hand, die Knie bleiben am Boden. Ein Abschnitt je Seite.'}
+ {id:'chest-opener',name:'Brustöffner',type:'zeit',variants:['Brustöffner','Brustöffner, 3 s Halten in der Drehung'],cap:45,pose:{a:CO0,b:CO1,per:4},sides:[{name:'Brustöffner links'},{name:'Brustöffner rechts',mir:true}],tip:'Auf der Seite liegen, Knie angewinkelt, Arme vor der Brust gestreckt. Den oberen Arm im Bogen nach hinten öffnen, der Blick folgt der Hand, die Knie bleiben am Boden. Ein Abschnitt je Seite.'},
+ {id:'calf-stretch',name:'Wadendehnung',type:'zeit',variants:['Wadendehnung','Wadendehnung, hinteres Knie gebeugt'],cap:45,pose:{a:CS0,b:CS1,per:6},sides:[{name:'Wadendehnung links'},{name:'Wadendehnung rechts',mir:true}],tip:'Mit beiden Händen an der Wand abstützen, ein Bein weit nach hinten. Die hintere Ferse bleibt am Boden, das hintere Bein gestreckt. Sanft in die Dehnung lehnen. Ein Abschnitt je Seite.'},
+ {id:'hip-flexor-stretch',name:'Hüftbeuger-Dehnung',type:'zeit',variants:['Hüftbeuger-Dehnung','Hüftbeuger-Dehnung, Arm nach oben'],cap:45,pose:{a:HF0,b:HF1,per:6},sides:[{name:'Hüftbeuger-Dehnung links'},{name:'Hüftbeuger-Dehnung rechts',mir:true}],tip:'Im Ausfallschritt das hintere Knie auf eine weiche Unterlage setzen. Das Becken nach vorn schieben, der Oberkörper bleibt aufrecht. Es zieht vorn an der Hüfte des hinteren Beins. Ein Abschnitt je Seite.'},
+ {id:'hamstring-stretch',name:'Beinbeuger-Dehnung',type:'zeit',variants:['Beinbeuger-Dehnung','Beinbeuger-Dehnung, Fußspitze heranziehen'],cap:45,pose:{a:HM0,b:HM1,per:6},sides:[{name:'Beinbeuger-Dehnung links'},{name:'Beinbeuger-Dehnung rechts',mir:true}],tip:'Im Sitzen ein Bein gestreckt nach vorn, das andere Knie angewinkelt zur Seite. Mit geradem Rücken aus der Hüfte nach vorn neigen, bis es hinten am Bein zieht. Nicht wippen. Ein Abschnitt je Seite.'},
+ {id:'glute-stretch',name:'Gesäßdehnung',type:'zeit',variants:['Gesäßdehnung','Gesäßdehnung, Oberschenkel zur Brust ziehen'],cap:45,pose:{a:GL0,b:GL1,per:6},sides:[{name:'Gesäßdehnung links'},{name:'Gesäßdehnung rechts',mir:true}],tip:'Auf dem Rücken liegen, einen Knöchel auf das andere Knie legen. Das untere Bein mit beiden Händen zur Brust ziehen, bis es im Gesäß der oberen Seite zieht. Schultern entspannt. Ein Abschnitt je Seite.'},
+ {id:'chest-stretch',name:'Brustdehnung',type:'zeit',variants:['Brustdehnung','Brustdehnung, Arme nach oben führen'],cap:45,pose:{a:CT0,b:CT1,per:6},tip:'Im Fersensitz oder Stand die Hände hinter dem Rücken verschränken. Die Arme leicht nach hinten und oben ziehen, die Brust öffnen, die Schultern bleiben tief. Kein Hohlkreuz, ruhig weiteratmen.'},
+ {id:'childs-pose',name:'Kind-Haltung',type:'zeit',variants:['Kind-Haltung','Kind-Haltung, Hände weit nach vorn'],cap:45,pose:{a:KH0,b:KH1,per:6},tip:'Im Fersensitz den Oberkörper nach vorn auf die Oberschenkel sinken lassen, die Arme weit nach vorn auf den Boden legen. Stirn ablegen, tief in den Rücken atmen und loslassen.'}
 ];
 /* Einheit: Übungen in Reihenfolge; pause = Sekunden Pause nach dem Abschnitt (bei sides: zwischen den Seiten; nach dem letzten Abschnitt keine) */
 const SESSIONS=[{id:'fit30-ganzkoerper',name:'Ganzkörper',items:[
@@ -188,6 +201,8 @@ const SESSIONS=[{id:'fit30-ganzkoerper',name:'Ganzkörper',items:[
  {id:'ruecken-schultern-einheit',name:'Rücken & Schultern',items:[
  {ex:'cat-cow',pause:20},{ex:'bird-dog',pause:20},{ex:'superman-rows',pause:20},{ex:'ytw-raises',pause:20},{ex:'chest-opener',pause:20},{ex:'glute-bridge',pause:20},
  {ex:'side-plank',pause:20},{ex:'wall-angels',pause:20},{ex:'hip-hinge',pause:20}]},
+ {id:'beweglichkeit-einheit',name:'Beweglichkeit',items:[
+ {ex:'calf-stretch',pause:10},{ex:'hip-flexor-stretch',pause:10},{ex:'hamstring-stretch',pause:10},{ex:'glute-stretch',pause:10},{ex:'chest-opener',pause:10},{ex:'chest-stretch',pause:5},{ex:'childs-pose',pause:10}]},
  {id:'hit-einheit',name:'HIT Ganzkörper',items:[
  {ex:'jumping-jacks',pause:10},{ex:'squat-jumps',pause:10},{ex:'push-ups',pause:10},{ex:'mountain-climbers',pause:10},{ex:'alternating-lunges',pause:10},{ex:'burpees',pause:10},
  {ex:'high-knees',pause:10},{ex:'plank-jacks',pause:10},{ex:'skaters',pause:10},{ex:'bicycle-crunch',pause:10},{ex:'side-plank',pause:10}]}];
@@ -221,7 +236,12 @@ const PROGRAMS=[{id:'fit30',name:'Fit30',hue:1,icon:'run',desc:'Kraft und Ausdau
  days:Array.from({length:30},(_,i)=>[7,14,21,28].includes(i+1)?{rest:true}:{session:'ruecken-schultern-einheit'}),
  groups:[['bird-dog','superman-rows','ytw-raises'],['glute-bridge','hip-hinge','side-plank'],['cat-cow','chest-opener','wall-angels']],
  min:20,base:30,step:5,rounds:2,roundPause:60,r2at:40,
- levels:{A:{s:0,w:30,r:1},F:{s:0,w:40,r:1},P:{s:1,w:30,r:2}}}];
+ levels:{A:{s:0,w:30,r:1},F:{s:0,w:40,r:1},P:{s:1,w:30,r:2}}},
+ {id:'beweglichkeit',name:'Beweglichkeit',hue:6,icon:'flex',desc:'Dehnen und Mobilität für Beine, Hüfte, Brust und Rücken',note:'Jede Dehnung wird gehalten, bis es leicht zieht, nie bis zum Schmerz. Ruhig weiteratmen. Braucht eine freie Wand und eine weiche Unterlage. Ruhetage sind Tag 7, 14, 21 und 28. Bei Verletzungen oder Gelenkbeschwerden vorher abklären lassen.',
+ days:Array.from({length:30},(_,i)=>[7,14,21,28].includes(i+1)?{rest:true}:{session:'beweglichkeit-einheit'}),
+ groups:[['calf-stretch','hip-flexor-stretch'],['hamstring-stretch','glute-stretch'],['chest-opener','chest-stretch','childs-pose']],
+ min:20,base:30,step:5,rounds:2,roundPause:30,r2at:35,
+ levels:{A:{s:0,w:20,r:1},F:{s:0,w:30,r:2},P:{s:0,w:45,r:2}}}];
 const EXI=Object.fromEntries(EXERCISES.map(x=>[x.id,x])),SEI=Object.fromEntries(SESSIONS.map(x=>[x.id,x]));
 const PRI=Object.fromEntries(PROGRAMS.map(x=>[x.id,x])),progName=id=>PRI[id]?PRI[id].name:String(id||'');
 /* aktives Programm (genau eines, umschaltbar über useProgram); ND = Tage, NT = Trainingstage */
@@ -438,7 +458,7 @@ addEventListener('pagehide',pauseW);
 /* ---------- Ansichten ---------- */
 const sv=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
 const IC={home:sv('<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'),cal:sv('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>'),his:sv('<path d="M5 20v-9M12 20V4M19 20v-6"/>'),set:sv('<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>')};
-const PIC={run:sv('<circle cx="13" cy="4" r="1"/><path d="M4 17l5 1 .75-1.5M15 21v-4l-4-3 1-6M7 12V9l5-1 3 3 3 1"/>'),core:sv('<circle cx="12" cy="4" r="1"/><path d="M4 20h4l1.5-3M17 20l-1-5h-5l1-7M4 10l4-1 4-1 4 1.5 4 1.5"/>'),legs:sv('<path d="M3 20h4v-4h4v-4h4V8h4V4h2"/>'),back:sv('<circle cx="12" cy="4.5" r="1.5"/><path d="M5 10c3-2 11-2 14 0M12 9v12M8.5 13h7M9 17h6"/>'),flame:sv('<path d="M12 12c2-2.96 0-7-1-8 0 3.04-1.77 4.74-3 6-1.23 1.26-2 3.24-2 5a6 6 0 1 0 12 0c0-1.53-1.06-3.94-2-5-1.79 3-2.79 3-4 2z"/>')};
+const PIC={run:sv('<circle cx="13" cy="4" r="1"/><path d="M4 17l5 1 .75-1.5M15 21v-4l-4-3 1-6M7 12V9l5-1 3 3 3 1"/>'),core:sv('<circle cx="12" cy="4" r="1"/><path d="M4 20h4l1.5-3M17 20l-1-5h-5l1-7M4 10l4-1 4-1 4 1.5 4 1.5"/>'),legs:sv('<path d="M3 20h4v-4h4v-4h4V8h4V4h2"/>'),back:sv('<circle cx="12" cy="4.5" r="1.5"/><path d="M5 10c3-2 11-2 14 0M12 9v12M8.5 13h7M9 17h6"/>'),flex:sv('<circle cx="12" cy="4" r="1.5"/><path d="M5 8l7 2 7-2M12 10v5M12 15l-4 6M12 15l4 6"/>'),flame:sv('<path d="M12 12c2-2.96 0-7-1-8 0 3.04-1.77 4.74-3 6-1.23 1.26-2 3.24-2 5a6 6 0 1 0 12 0c0-1.53-1.06-3.94-2-5-1.79 3-2.79 3-4 2z"/>')};
 const UI={clock:sv('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),list:sv('<path d="M9 6h11M9 12h11M9 18h11M5 6h.01M5 12h.01M5 18h.01"/>'),rep:sv('<path d="M4 12V9a3 3 0 0 1 3-3h13m-3-3 3 3-3 3M20 12v3a3 3 0 0 1-3 3H4m3 3-3-3 3-3"/>'),play:sv('<path d="M7 4v16l13-8z" fill="currentColor"/>')};
 /* Mini-Figur: Pose a einer Übung als kleine Strichfigur (für die Vorschau auf der Startseite) */
 function miniFig(id){const q=EXI[id].pose.a;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(let i=0;i<22;i+=2){x0=Math.min(x0,q[i]);x1=Math.max(x1,q[i]);y0=Math.min(y0,q[i+1]);y1=Math.max(y1,q[i+1])}
