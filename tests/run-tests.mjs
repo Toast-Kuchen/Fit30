@@ -1211,7 +1211,7 @@ if (browser) {
       assert(t.hidden && t.id === 'fit30' && !t.has, 'Abbrechen: Blatt zu, nichts gewechselt, kein Fortschritt angelegt: ' + JSON.stringify(t));
       await p.evaluate(() => document.querySelectorAll('#m .pc')[1].click());
       await p.evaluate(() => { [...document.querySelectorAll('#sh button')].find((b) => /Anfänger/.test(b.textContent)).click(); });
-      await p.waitForFunction(() => PR.id === 'bauch-rumpf' && document.getElementById('sheet').classList.contains('hide'), { timeout: 8000 });
+      await p.waitForFunction(() => PR.id === 'bauch-rumpf' && document.getElementById('sheet').classList.contains('hide') && /bauch-rumpf/.test((document.querySelector('#m .pc.on') || { getAttribute: () => '' }).getAttribute('onclick')), { timeout: 8000 });
       c = await cards(); g = await geo();
       assert(c[1].on && !c[0].on && c[1].t === 'Bauch & Rumpf 0 von 24 · Stufe 0' && /Bauch & Rumpf · Stufe 0/.test(g.sub), 'nach der Wahl: ' + JSON.stringify({ c, sub: g.sub }));
       // Ein Training in Bauch & Rumpf: Stand und Balken wandern, Fit30 bleibt
@@ -1220,7 +1220,7 @@ if (browser) {
       assert(c[1].t === 'Bauch & Rumpf 1 von 24 · Stufe 1' && c[1].bar === '4%' && c[0].t === 'Fit30 0 von 24 · Stufe 0', 'nach einem Training: ' + JSON.stringify(c));
       // Fit30 antippen: wechselt sofort, ohne Blatt, Stand des anderen bleibt sichtbar
       await p.evaluate(() => document.querySelectorAll('#m .pc')[0].click());
-      await p.waitForFunction(() => PR.id === 'fit30', { timeout: 8000 });
+      await p.waitForFunction(() => PR.id === 'fit30' && /'fit30'/.test((document.querySelector('#m .pc.on') || { getAttribute: () => '' }).getAttribute('onclick')) && /Heute erledigt/.test(document.querySelector('#m h1').textContent), { timeout: 8000 });
       c = await cards(); g = await geo();
       assert(c[0].on && !c[1].on && g.sheetHidden && /Heute erledigt/.test(g.h1) && /Heute schon trainiert: Bauch & Rumpf/.test(g.sub), 'Wechsel zu Fit30: ' + JSON.stringify({ c: c.map((x) => x.t), g }));
       // Das aktive Programm antippen ändert nichts
