@@ -1087,8 +1087,9 @@ if (browser) {
     try {
       const p = a.page;
       // Auswahl
-      let t = await p.evaluate(() => { progSheet(); return document.getElementById('sh').innerText.replace(/\s+/g, ' '); });
-      assert(/Fit30 · Aktiv/.test(t) && /Bauch & Rumpf · Neu/.test(t) && /Pro Kalendertag zählt ein Training/.test(t), 'Programmliste: ' + t);
+      // „Mehr“ hat keinen Programmwechsel mehr: gewechselt wird nur über die Karten auf der Startseite
+      let t = await p.evaluate(() => { go('set'); const x = document.getElementById('m').innerText.replace(/\s+/g, ' '); go('home'); return { x, fn: typeof window.progSheet }; });
+      assert(/Training · Fit30/.test(t.x) && !/Wechseln/.test(t.x) && !/Programm wählen/.test(t.x) && t.fn === 'undefined' && /Anzeige: Fenster \d+×\d+ .*Bildschirm \d+×\d+ · Rand oben \d+, unten \d+ · Leiste endet bei \d+ · (Browser|Home-Bildschirm)/.test(t.x), 'Mehr ohne Programmwechsel, mit Messzeile: ' + JSON.stringify(t));
       t = await p.evaluate(() => { pickProg('bauch-rumpf'); return document.getElementById('sh').innerText.replace(/\s+/g, ' '); });
       assert(/Anfänger 9:40 Min · 1 Runde/.test(t) && /Fortgeschritten 20:20 Min · 2 Runden/.test(t) && /Profi 20:20 Min · 2 Runden/.test(t) && /Rückenbeschwerden/.test(t), 'Level-Wahl: ' + t);
       const fit0 = await p.evaluate(() => JSON.stringify(progress.fit30));
@@ -1201,9 +1202,13 @@ if (browser) {
       assert(c[0].t === 'Fit30 0 von 24 · Stufe 0' && c[1].t === 'Bauch & Rumpf Neu · Level wählen' && c[0].bar === '0%', 'Texte: ' + c.map((x) => x.t).join(' | '));
       assert(c.every((x) => x.h >= 44 && x.w >= 140) && g.sw <= g.cw && g.page <= g.vw, 'zwei Karten passen nebeneinander, ohne seitliches Scrollen: ' + JSON.stringify({ c, g }));
       assert(/Tag 1 von 30/.test(g.h1) && g.btn, 'Startseite zeigt weiter das aktive Programm mit Startknopf: ' + g.h1);
-      // Neues Programm antippen: Level-Wahl (auch von der Startseite aus sichtbar), Zurück führt zur Liste
+      // Neues Programm antippen: Level-Wahl (auch von der Startseite aus sichtbar), Abbrechen schließt das Blatt
       let t = await p.evaluate(() => { document.querySelectorAll('#m .pc')[1].click(); return { txt: document.getElementById('sh').innerText.replace(/\s+/g, ' '), hidden: document.getElementById('sheet').classList.contains('hide'), id: PR.id }; });
       assert(!t.hidden && t.id === 'fit30' && /Bauch & Rumpf/.test(t.txt) && /Mit welchem Level starten\?/.test(t.txt) && /Anfänger 9:40 Min/.test(t.txt), 'Level-Wahl vom Start aus: ' + JSON.stringify(t));
+      await p.evaluate(() => { [...document.querySelectorAll('#sh button')].find((b) => /Abbrechen/.test(b.textContent)).click(); });
+      t = await p.evaluate(() => ({ hidden: document.getElementById('sheet').classList.contains('hide'), id: PR.id, has: !!progress['bauch-rumpf'] }));
+      assert(t.hidden && t.id === 'fit30' && !t.has, 'Abbrechen: Blatt zu, nichts gewechselt, kein Fortschritt angelegt: ' + JSON.stringify(t));
+      await p.evaluate(() => document.querySelectorAll('#m .pc')[1].click());
       await p.evaluate(() => { [...document.querySelectorAll('#sh button')].find((b) => /Anfänger/.test(b.textContent)).click(); });
       await p.waitForFunction(() => PR.id === 'bauch-rumpf' && document.getElementById('sheet').classList.contains('hide'), { timeout: 8000 });
       c = await cards(); g = await geo();
