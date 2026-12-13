@@ -4,7 +4,7 @@ Installierbare Web-App (PWA) für ein 30-Tage-Ganzkörpertraining ohne Geräte. 
 
 Live: https://toast-kuchen.github.io/Fit30/ (GitHub Pages aus `main`; öffentliches Repo – keine Geheimnisse committen)
 
-Version 1.11.0 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fit30-v23`.
+Version 1.11.1 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fit30-v24`.
 
 ## Was die App kann
 
@@ -52,7 +52,7 @@ npm ci
 CHROME_PATH=/usr/bin/google-chrome npm test
 ```
 
-47 Tests (6 statische, 41 im echten Chrome): Syntax, Manifest und Icons, Dateiliste des Service Workers, Versionsnummer, Dateiumfang, Start ohne Fehler, Installation des Service Workers, Offline-Start, 50-%-Regel, aktive Dauer, Progression (auch am Maximum, mit Runden und Abstieg), Einheit mit zwei Runden, Tagesansicht, deutsche Namen, Ruhetag-Logik (Monats-/Jahreswechsel, Sommerzeit), Startseite, Rückfrage bei unterbrochenem Training, abgebrochene Datenbank-Transaktion, Migration von Datenbank-Version 1 und 2 (echter Altbestand aus `tests/fixtures/v1-daten.json` und `v2-daten.json`, Sonderfälle, fehlgeschlagene Migration), Stimmigkeit des Datenmodells, Neustart, Level-Wechsel, Töne (Start, Ende, Trainingsende), Bauch & Rumpf (Aufbau, Dauer, Leiter), Programmauswahl und Programmwechsel (getrennter Fortschritt, ein Training pro Kalendertag), Programmübersicht auf der Startseite, Kurzbeschreibung jeder Übung im Training, HIT Ganzkörper (Aufbau, feste Dauer, Leiter, Gesundheitshinweis). Der Test-Webserver ahmt GitHub Pages nach (Unterpfad `/Fit30/`, Groß-/Kleinschreibung, `max-age=600`). Einzelne Tests: `FIT30_TEST_ONLY=S03,B02 npm test`.
+48 Tests (6 statische, 42 im echten Chrome): Syntax, Manifest und Icons, Dateiliste des Service Workers, Versionsnummer, Dateiumfang, Start ohne Fehler, Installation des Service Workers, Offline-Start, 50-%-Regel, aktive Dauer, Progression (auch am Maximum, mit Runden und Abstieg), Einheit mit zwei Runden, Tagesansicht, deutsche Namen, Ruhetag-Logik (Monats-/Jahreswechsel, Sommerzeit), Startseite, Rückfrage bei unterbrochenem Training, abgebrochene Datenbank-Transaktion, Migration von Datenbank-Version 1 und 2 (echter Altbestand aus `tests/fixtures/v1-daten.json` und `v2-daten.json`, Sonderfälle, fehlgeschlagene Migration), Stimmigkeit des Datenmodells, Neustart, Level-Wechsel, Töne (Start, Ende, Trainingsende), Bauch & Rumpf (Aufbau, Dauer, Leiter), Programmauswahl und Programmwechsel (getrennter Fortschritt, ein Training pro Kalendertag), Programmübersicht auf der Startseite, Kurzbeschreibung jeder Übung im Training, HIT Ganzkörper (Aufbau, feste Dauer, Leiter, Gesundheitshinweis). Der Test-Webserver ahmt GitHub Pages nach (Unterpfad `/Fit30/`, Groß-/Kleinschreibung, `max-age=600`). Einzelne Tests: `FIT30_TEST_ONLY=S03,B02 npm test`.
 
 ## Nicht geprüft
 
