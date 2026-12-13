@@ -67,7 +67,7 @@ nav button{display:flex;flex-direction:column;align-items:center;justify-content
 .note{text-align:center;font-size:12.5px;margin:2px 0 8px}
 .stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.stats3 div{background:var(--card);border-radius:16px;padding:10px 12px}.stats3 b{display:block;font-size:20px;letter-spacing:-.02em;white-space:nowrap}.stats3 span{font-size:12px;color:var(--mut)}
 .pov{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 18px;position:relative;margin:0 -18px 10px;padding:2px 18px;scrollbar-width:none}.pov::-webkit-scrollbar{display:none}
-.pc{--c:var(--ac);flex:0 0 auto;min-width:47%;max-width:72%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left;background:var(--card);border:2px solid transparent;border-radius:18px;padding:9px 12px;min-height:78px;overflow:hidden}.pov.few .pc{flex:1 0 0}.pc.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}.pc .bar i{background:var(--c)}.pc b{display:flex;align-items:center;gap:6px}.pc b svg{width:17px;height:17px;flex:none;color:var(--c)}.pc b em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc{--c:var(--ac);flex:0 0 max(45%,160px);min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left;background:var(--card);border:2px solid transparent;border-radius:18px;padding:9px 12px;min-height:78px;overflow:hidden}.pov.few .pc{flex:1 0 0}.pc.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}.pc .bar i{background:var(--c)}.pc b{display:flex;align-items:flex-start;gap:6px}.pc b svg{width:17px;height:17px;flex:none;color:var(--c)}.pc b em{font-style:normal;min-width:0;line-height:1.2;overflow:hidden;hyphens:auto;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
 .pc>span{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc>b{width:100%;min-width:0}.pc b{font-size:14.5px}.pc span{font-size:12.5px;font-weight:500;color:var(--mut)}.pc .bar{height:6px;margin-top:3px;flex:none}
 .pill{flex:1 1 0;min-width:0;background:var(--card);border-radius:14px;padding:7px 0;text-align:center;border:2px solid transparent}.pill.done small{color:var(--ok);font-weight:700}.pill small{display:block;font-size:11px;color:var(--mut)}.pill.rest{border:2px dashed var(--rest)}.pill.cur{border-color:var(--ac)}
 .ph{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mut);margin:0 2px 2px}.ph svg{width:17px;height:17px;color:var(--ac)}
@@ -94,7 +94,7 @@ main h1{font-size:32px;margin:0 0 12px}main h2{font-size:14px;font-weight:700;co
 </div>
 <script>
 'use strict';
-const VERSION='1.11.0';
+const VERSION='1.11.1';
 /* ---------- Trainingsdaten: Übungen, Einheiten, Programme ---------- */
 const LV=['A','F','P'],LVN={A:'Anfänger',F:'Fortgeschritten',P:'Profi'};
 // Posen (je Übung zwei): H,N,P, E1,W1, E2,W2, K1,F1, K2,F2 (x,y)

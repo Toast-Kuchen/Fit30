@@ -1231,7 +1231,7 @@ if (browser) {
       c = await cards();
       assert(c[0].t === 'Fit30 Abgeschlossen' && c[0].bar === '100%', 'Abgeschlossen: ' + c[0].t + ' ' + c[0].bar);
       await p.evaluate(() => { hist = hist.filter((h) => h.programId !== 'fit30'); render(); });
-      // Viele Programme: Leiste scrollt, das aktive Programm liegt im sichtbaren Bereich, Namen sind abgeschnitten statt umgebrochen
+      // Viele Programme: Leiste scrollt, das aktive Programm liegt im sichtbaren Bereich
       await p.evaluate(() => {
         for (const [id, nm] of [['hit', 'HIT Ganzkörper'], ['beine', 'Beine & Gesäß'], ['ruecken', 'Rücken & Schultern'], ['beweglich', 'Beweglichkeit']]) { const cp = JSON.parse(JSON.stringify(PRI['bauch-rumpf'])); cp.id = id; cp.name = nm; PROGRAMS.push(cp); PRI[id] = cp; }
         progress.beweglich = newState(PRI.beweglich, 'A'); useProgram('beweglich'); render();
@@ -1615,6 +1615,44 @@ if (browser) {
       assert(rd.ready && rd.d === 2 && /6:05 Min 12 Übungen 1 Runde/.test(rd.info), 'am Tag danach: Tag 2, vier Abschnitte mit 25 s (4 × 25 + 8 × 20 + 105 = 365 s): ' + JSON.stringify(rd));
       assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
       return 'A 5:45 · F 16:00 · P 22:00 · Leiter 31/21/12 · Ruhetage 7/14/21/28';
+    } finally { await a.ctx.close(); }
+  });
+
+  await test('B42', 'Startseite: Programmkarten haben feste, gleiche Breite und Höhe; Namen brechen um und werden nicht abgeschnitten, Untertitel passen; lange eigene Namen werden nach zwei Zeilen gekürzt', async () => {
+    const a = await freshApp();
+    try {
+      const p = a.page;
+      const measure = () => p.evaluate(() => {
+        const v = document.querySelector('#m .pov'), vcs = getComputedStyle(v), inner = v.clientWidth - parseFloat(vcs.paddingLeft) - parseFloat(vcs.paddingRight);
+        const cs = [...v.querySelectorAll('.pc')].map((c) => {
+          const r = c.getBoundingClientRect(), em = c.querySelector('b em'), sp = c.querySelector(':scope > span'), lh = parseFloat(getComputedStyle(em).lineHeight);
+          return { n: em.textContent, w: r.width, h: r.height, left: r.left, right: r.right, lines: Math.round(em.getBoundingClientRect().height / lh), clipY: em.scrollHeight > em.clientHeight + 1, clipX: em.scrollWidth > em.clientWidth + 1, subCut: sp.scrollWidth > sp.clientWidth + 1 };
+        });
+        return { inner, cs, vw: innerWidth, page: document.documentElement.scrollWidth, sw: v.scrollWidth, cw: v.clientWidth };
+      });
+      // eingebaute Programme auf drei Bildschirmbreiten
+      for (const [vw, vh] of [[390, 844], [375, 667], [430, 932]]) {
+        await p.setViewport({ width: vw, height: vh, deviceScaleFactor: 1 });
+        const m = await measure(), want = Math.max(0.45 * m.inner, 160);
+        assert(m.cs.length >= 6 && m.cs.every((c) => Math.abs(c.w - want) <= 1.5), `gleiche Breite (${want.toFixed(1)} px) auf ${vw} px: ` + m.cs.map((c) => c.n + ' ' + Math.round(c.w)).join(', '));
+        assert(m.cs.every((c) => Math.abs(c.h - m.cs[0].h) <= 1 && c.h >= 44), `gleiche Höhe auf ${vw} px: ` + m.cs.map((c) => Math.round(c.h)).join(','));
+        assert(m.cs.every((c) => !c.clipX && !c.clipY && c.lines <= 2 && !c.subCut), `Namen und Untertitel vollständig auf ${vw} px: ` + JSON.stringify(m.cs.filter((c) => c.clipX || c.clipY || c.lines > 2 || c.subCut)));
+        assert(m.cs[1].right <= m.vw && m.cs[2].left < m.vw && m.cs[2].right > m.vw && m.sw > m.cw && m.page <= m.vw, `zwei Karten ganz sichtbar, die dritte ragt als Hinweis herein auf ${vw} px: ` + JSON.stringify({ r1: m.cs[1].right, l2: m.cs[2].left, vw: m.vw }));
+      }
+      // Untertitel mit langem Stand (Stufe 44 von 44) passt auf 390 und 375 px
+      for (const [vw, vh] of [[390, 844], [375, 667]]) {
+        await p.setViewport({ width: vw, height: vh, deviceScaleFactor: 1 });
+        const cut = await p.evaluate(() => { const s = document.querySelector('#m .pc.on > span'); const old = s.textContent; s.textContent = '24 von 24 · Stufe 44'; const r = s.scrollWidth > s.clientWidth + 1; s.textContent = old; return r; });
+        assert(!cut, `Untertitel „24 von 24 · Stufe 44“ passt auf ${vw} px`);
+      }
+      // lange eigene Namen (später im Baukasten): Breite bleibt, nach zwei Zeilen gekürzt, ein Riesenwort sprengt die Seite nicht
+      await p.setViewport({ width: 375, height: 667, deviceScaleFactor: 1 });
+      await p.evaluate(() => { PROGRAMS[1].name = 'Ein sehr langer eigener Programmname mit vielen Wörtern darin'; PROGRAMS[2].name = 'Donaudampfschifffahrtsgesellschaftskapitänsmützenprogramm'; render(); });
+      const m = await measure(), want = Math.max(0.45 * m.inner, 160);
+      assert(m.cs.every((c) => Math.abs(c.w - want) <= 1.5 && Math.abs(c.h - m.cs[0].h) <= 1), 'lange Namen: Breite und Höhe bleiben gleich: ' + m.cs.map((c) => Math.round(c.w) + '×' + Math.round(c.h)).join(', '));
+      assert(m.cs[1].lines === 2 && m.cs[1].clipY && m.cs[2].lines <= 2 && m.page <= m.vw, 'langer Name auf zwei Zeilen gekürzt, Seite scrollt nicht: ' + JSON.stringify({ l1: m.cs[1].lines, c1: m.cs[1].clipY, l2: m.cs[2].lines, page: m.page, vw: m.vw }));
+      assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
+      return 'gleiche Breite 45 % (mindestens 160 px) und Höhe, Umbruch, lange Namen gekürzt';
     } finally { await a.ctx.close(); }
   });
 
