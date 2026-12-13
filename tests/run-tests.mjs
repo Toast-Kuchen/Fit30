@@ -1376,6 +1376,43 @@ if (browser) {
     } finally { await a.ctx.close(); }
   });
 
+  await test('B38', 'Übrige Seiten (1.8.0): Kalender, Verlauf und Mehr tragen Programmkopf, Legende, Kennzahlen und Statussymbole; das Trainingsbild liegt auf einer Karte und behält Blau und Bernstein', async () => {
+    const a = await freshApp();
+    try {
+      const p = a.page;
+      await p.setViewport({ width: 375, height: 667 });
+      await p.evaluate(() => {
+        useProgram('hit-ganzkoerper'); progress['hit-ganzkoerper'] = st = newState(PR, 'F'); hist = [];
+        const mk = (d, status) => ({ programId: PR.id, sessionId: Object.keys(SEI)[0], status, day: d, date: new Date(Date.now() - (6 - d) * 864e5).toISOString(), total: 600, segments: expand(curSes()).slice(0, 12).map((x) => ({ exerciseId: x.ex, ex: x.n, variant: 'x', work: 30, done: true })), count: 12, rounds: 1, stage: 1 });
+        hist.push(mk(1, 'done'), mk(3, 'partial'), mk(5, 'aborted')); render();
+      });
+      const pg = await p.evaluate(() => {
+        const o = {}, q = (s) => document.querySelector(s), qa = (s) => [...document.querySelectorAll(s)];
+        const head = () => ({ name: q('#m .ph span') && q('#m .ph span').textContent, icon: !!q('#m .ph svg'), h1: q('#m h1').textContent, col: q('#m .ph svg') && getComputedStyle(q('#m .ph svg')).color });
+        go('cal'); o.cal = { ...head(), legend: q('#m .legend') && q('#m .legend').innerText.replace(/\s+/g, ' '), days: qa('#m .day').length, cur: q('#m .day.cur').innerText.replace(/\s+/g, ' '), curBg: getComputedStyle(q('#m .day.cur')).backgroundColor, bg: getComputedStyle(q('#m .day:not(.cur):not(.rest):not(.done)')).backgroundColor, txt: document.getElementById('m').innerText.replace(/\s+/g, ' '), vw: innerWidth, sw: document.documentElement.scrollWidth };
+        go('his'); o.his = { ...head(), stats: qa('#m .stats3 > div').map((d) => d.innerText.replace(/\s+/g, ' ').trim()), rows: qa('#m .he').map((r) => ({ st: r.querySelector('.st').textContent, cls: r.querySelector('.st').className, t: r.innerText.replace(/\s+/g, ' ') })), vw: innerWidth, sw: document.documentElement.scrollWidth };
+        go('set'); o.set = { ...head(), txt: document.getElementById('m').innerText.replace(/\s+/g, ' '), segOn: getComputedStyle(q('#m .seg button.on')).color, ac: getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() };
+        return o;
+      });
+      assert(pg.cal.name === 'HIT Ganzkörper' && pg.cal.icon && pg.cal.h1 === 'Kalender' && /fertig Ruhe heute/.test(pg.cal.legend) && pg.cal.days === 30 && /^3 Training/.test(pg.cal.cur) && /17 Ruhetage: 2, 4/.test(pg.cal.txt) && pg.cal.sw <= pg.cal.vw, 'Kalender: ' + JSON.stringify(pg.cal));
+      assert(pg.cal.curBg !== pg.cal.bg, 'heutiger Tag hebt sich vom Rest ab (Programmfarbe): ' + pg.cal.curBg + ' / ' + pg.cal.bg);
+      assert(pg.his.name === 'HIT Ganzkörper' && pg.his.h1 === 'Verlauf' && pg.his.stats.join(' | ') === '1 Einheiten | 10 Minuten | 0 Stufe' && pg.his.rows.length === 3 && pg.his.sw <= pg.his.vw, 'Verlauf: ' + JSON.stringify(pg.his));
+      assert(pg.his.rows.map((r) => r.st).join('') === '–!✓' && /unvollständig/.test(pg.his.rows[1].t) && /abgebrochen/.test(pg.his.rows[0].t) && pg.his.rows[2].cls.trim() === 'st' && pg.his.rows[1].cls === 'st p' && pg.his.rows[0].cls === 'st a', 'Statussymbole (neueste zuerst: abgebrochen, unvollständig, absolviert): ' + JSON.stringify(pg.his.rows));
+      assert(pg.set.name === 'HIT Ganzkörper' && pg.set.h1 === 'Mehr' && /Training · HIT Ganzkörper/.test(pg.set.txt) && /Fitnesslevel/.test(pg.set.txt) && /Fit30 Version/.test(pg.set.txt), 'Mehr: ' + JSON.stringify(pg.set));
+      // Trainingsbild: Animation auf einer Karte, Arbeit blau, Pause bernstein, unabhängig von der Programmfarbe
+      await p.evaluate(() => { go('home'); document.querySelector('#m .hero2 button.p').click(); });
+      await p.waitForFunction(() => !document.getElementById('tr').classList.contains('hide'), { timeout: 8000 });
+      const tr = await p.evaluate(() => {
+        const cs = (e, k) => getComputedStyle(e).getPropertyValue(k).trim(), tr = document.getElementById('tr'), an = document.getElementById('anim'), root = document.documentElement;
+        const o = { radius: parseFloat(getComputedStyle(an).borderTopLeftRadius), bg: getComputedStyle(an).backgroundColor, ac: cs(tr, '--ac'), ac0: cs(root, '--ac0'), rest: cs(root, '--rest'), prog: cs(root, '--ac') };
+        tr.classList.add('rest'); o.restAc = cs(tr, '--ac'); o.restBg = getComputedStyle(an).backgroundColor; tr.classList.remove('rest');
+        return o;
+      });
+      assert(tr.radius >= 16 && tr.ac === tr.ac0 && tr.ac !== tr.prog && tr.restAc === tr.rest && tr.restBg !== tr.bg, 'Trainingsbild: ' + JSON.stringify(tr));
+      return 'Programmkopf, Legende, Kennzahlen, Statussymbole, Karte um die Animation, Farben im Training';
+    } finally { await a.ctx.close(); }
+  });
+
 }
 
 if (browser) await browser.close();

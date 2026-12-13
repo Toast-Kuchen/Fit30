@@ -70,6 +70,13 @@ nav button{display:flex;flex-direction:column;align-items:center;justify-content
 .pc{--c:var(--ac);flex:0 0 47%;scroll-snap-align:start;display:flex;flex-direction:column;justify-content:center;gap:3px;text-align:left;background:var(--card);border:2px solid transparent;border-radius:18px;padding:9px 12px;min-height:78px;overflow:hidden}.pov.few .pc{flex:1 0 0}.pc.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--card))}.pc .bar i{background:var(--c)}.pc b{display:flex;align-items:center;gap:6px}.pc b svg{width:17px;height:17px;flex:none;color:var(--c)}.pc b em{font-style:normal;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pc>span{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc>b{width:100%;min-width:0}.pc b{font-size:14.5px}.pc span{font-size:12.5px;font-weight:500;color:var(--mut)}.pc .bar{height:6px;margin-top:3px;flex:none}
 .pill{flex:1 1 0;min-width:0;background:var(--card);border-radius:14px;padding:7px 0;text-align:center;border:2px solid transparent}.pill.done small{color:var(--ok);font-weight:700}.pill small{display:block;font-size:11px;color:var(--mut)}.pill.rest{border:2px dashed var(--rest)}.pill.cur{border-color:var(--ac)}
+.ph{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mut);margin:0 2px 2px}.ph svg{width:17px;height:17px;color:var(--ac)}
+main h1{font-size:32px;margin:0 0 12px}main h2{font-size:14px;font-weight:700;color:var(--mut);letter-spacing:.01em;margin:22px 2px 8px}
+.seg button.on{color:var(--ac)}
+.day.cur{background:var(--card);background:color-mix(in srgb,var(--ac) 14%,var(--card))}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin:2px 2px 12px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--card);border:2px solid transparent}.legend i.d{background:var(--ok)}.legend i.r{background:none;border:2px dashed var(--rest)}.legend i.c{border-color:var(--ac)}
+.he{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:12px 14px;margin:8px 0}.he .st{flex:none;width:34px;height:34px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:16px;background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}.he .st.p{background:color-mix(in srgb,var(--rest) 20%,transparent);color:var(--rest)}.he .st.a{background:var(--line);color:var(--mut)}.he>div:nth-child(2){flex:1;min-width:0}.he .tm{text-align:right;flex:none}
+#anim{background:var(--card);border-radius:24px;padding:10px 12px;box-sizing:border-box}#tr.rest #anim{background:var(--card);background:color-mix(in srgb,var(--ac) 10%,var(--card))}
 .sw{width:52px;min-height:32px;height:32px;border-radius:16px;padding:0;position:relative}.sw i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:13px;background:#fff;transition:.2s}.sw.on{background:var(--ok)}.sw.on i{left:23px}
 </style></head><body>
 <main id="m"></main>
@@ -87,7 +94,7 @@ nav button{display:flex;flex-direction:column;align-items:center;justify-content
 </div>
 <script>
 'use strict';
-const VERSION='1.7.0';
+const VERSION='1.8.0';
 /* ---------- Trainingsdaten: Übungen, Einheiten, Programme ---------- */
 const LV=['A','F','P'],LVN={A:'Anfänger',F:'Fortgeschritten',P:'Profi'};
 // Posen (je Übung zwei): H,N,P, E1,W1, E2,W2, K1,F1, K2,F2 (x,y)
@@ -437,10 +444,11 @@ window.levelSheet=id=>{const p=PRI[id];
 window.startProg=(id,lv)=>{progress[id]=newState(PRI[id],lv);return setProg(id)};
 async function setProg(id){if(S){S=null;clearInterval(timer);await kvDel('session')}useProgram(id);await kvSet('active',id);await saveProg();closeSh();render()}
 window.resumeUI=()=>{unlock();openTr()};
+const pgHead=t=>`<div class="ph">${PIC[PR.icon]||''}<span>${esc(PR.name)}</span></div><h1>${t}</h1>`;
 function vCal(){const D=doneDays(),c=plan().restNo||curDay(),R=PR.days.map((x,i)=>x.rest?i+1:0).filter(Boolean);
- return `<h1>Kalender</h1><p class="mut">${R.length} Ruhetage: ${R.join(', ')}</p><div class="cal">`+Array.from({length:ND},(_,i)=>{const d=i+1,r=isRest(d);
+ return pgHead('Kalender')+`<div class="legend"><span><i class="d"></i>fertig</span><span><i class="r"></i>Ruhe</span><span><i class="c"></i>heute</span></div><div class="cal">`+Array.from({length:ND},(_,i)=>{const d=i+1,r=isRest(d);
  const cl=r?'rest':D.has(d)?'done':'';
- return `<button class="day ${cl} ${d===c?'cur':''}" onclick="dayInfo(${d})">${d}<small>${r?'Ruhe':D.has(d)?'fertig':'Training'}</small></button>`}).join('')+`</div>`}
+ return `<button class="day ${cl} ${d===c?'cur':''}" onclick="dayInfo(${d})">${d}<small>${r?'Ruhe':D.has(d)?'fertig':'Training'}</small></button>`}).join('')+`</div><p class="mut" style="font-size:13px;margin-top:14px">${R.length} Ruhetage: ${R.join(', ')}</p>`}
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Tagesansicht eines absolvierten Tages: was tatsächlich trainiert wurde (aus dem Verlauf), nicht der heutige Plan */
 function dayDone(x){const sg=Array.isArray(x.segments)?x.segments:[],R=x.rounds||1,per=Math.max(1,Math.round((x.count||sg.length)/R)),nD=sg.filter(g=>g&&g.done).length;let rows='',last=0;
@@ -461,11 +469,11 @@ function vHis(){const H=hist.slice().reverse(),all=hist.filter(x=>x.status==='do
  if(sp.length>1){const m=Math.max(1,...sp.map(x=>x.stage));line=`<h2>Belastungsstufe${multi?' · '+esc(PR.name):''}</h2><div class="card"><svg viewBox="0 0 300 60" style="width:100%"><polyline fill="none" stroke="var(--ac)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" points="${sp.map((x,i)=>(i*300/(sp.length-1)).toFixed(1)+','+(55-x.stage/m*50).toFixed(1)).join(' ')}"/></svg></div>`}
  const rw=(n,s)=>`<tr><td>${n}</td><td>${s.segments.reduce((a,x)=>a+(x.work||0),0)} s</td><td>${fmt(s.total)}</td></tr>`;
  const cmp=dn.length>1?`<h2>Erste und letzte Einheit${multi?' · '+esc(PR.name):''}</h2><div class="card"><table><tr><th></th><th>Belastung</th><th>Dauer</th></tr>${rw('Erste',dn[0])}${rw('Letzte',dn[dn.length-1])}</table></div>`:'';
- const list=H.map(x=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin:8px 0"><div><b>Tag ${x.day}</b> · ${new Date(x.date).toLocaleDateString('de-DE')}${multi?' · '+esc(progName(x.programId)):''}<br><span class="mut" style="font-size:14px">${x.segments.filter(s=>s.done).length}/${x.count||13} Übungen${(x.rounds||1)>1?' · '+x.rounds+' Runden':''}${x.status==='done'?'':x.status==='partial'?' · unvollständig':' · abgebrochen'}</span></div><div style="text-align:right"><b>${x.status==='aborted'?'–':fmt(x.total)}</b><br><span style="font-size:13px;color:${has(x)?col(x.fb.r):'var(--mut)'}">${has(x)?RT[x.fb.r]:''}</span></div></div>`).join('')||'<p class="mut">Noch keine Einheiten.</p>';
- const k=(v,t)=>`<div class="card" style="margin:0"><b style="font-size:26px">${v}</b><br><span class="mut">${t}</span></div>`;
- return `<h1>Verlauf</h1><div class="stats">${k(all.length,'Einheiten')}${k(mins,'Minuten')}${k(st.stage,'Stufe')}</div>${line}${cmp}<h2>Einheiten</h2>${list}`}
+ const list=H.map(x=>`<div class="he"><div class="st ${x.status==='done'?'':x.status==='partial'?'p':'a'}">${x.status==='done'?'✓':x.status==='partial'?'!':'–'}</div><div><b>Tag ${x.day}</b> · ${new Date(x.date).toLocaleDateString('de-DE')}${multi?' · '+esc(progName(x.programId)):''}<br><span class="mut" style="font-size:14px">${x.segments.filter(s=>s.done).length}/${x.count||13} Übungen${(x.rounds||1)>1?' · '+x.rounds+' Runden':''}${x.status==='done'?'':x.status==='partial'?' · unvollständig':' · abgebrochen'}</span></div><div class="tm"><b>${x.status==='aborted'?'–':fmt(x.total)}</b><br><span style="font-size:13px;color:${has(x)?col(x.fb.r):'var(--mut)'}">${has(x)?RT[x.fb.r]:''}</span></div></div>`).join('')||'<p class="mut">Noch keine Einheiten.</p>';
+ const k=(v,t)=>`<div><b>${v}</b><span>${t}</span></div>`;
+ return pgHead('Verlauf')+`<div class="stats3" style="margin-top:0">${k(all.length,'Einheiten')}${k(mins,'Minuten')}${k(st.stage,'Stufe')}</div>${line}${cmp}<h2>Einheiten</h2>${list}`}
 function vSet(){const sw=(on,f)=>`<button class="sw ${on?'on':''}" onclick="${f}"><i></i></button>`;
- return `<h1>Mehr</h1><h2>Training · ${esc(PR.name)}</h2><div class="card"><div class="row" style="border:0"><div><b>Belastungsstufe ${st.stage}</b><br><span class="mut" style="font-size:13px">Dauer ${fmt(durNow())} · ${st.r===1?'1 Runde':st.r+' Runden'} · passt sich nach jeder Einheit an</span></div><div style="display:flex;gap:8px"><button onclick="stg(-1)">−</button><button onclick="stg(1)">+</button></div></div></div>${lvSeg()}
+ return pgHead('Mehr')+`<h2>Training · ${esc(PR.name)}</h2><div class="card"><div class="row" style="border:0"><div><b>Belastungsstufe ${st.stage}</b><br><span class="mut" style="font-size:13px">Dauer ${fmt(durNow())} · ${st.r===1?'1 Runde':st.r+' Runden'} · passt sich nach jeder Einheit an</span></div><div style="display:flex;gap:8px"><button onclick="stg(-1)">−</button><button onclick="stg(1)">+</button></div></div></div>${lvSeg()}
  <h2>Ton und Anzeige</h2><div class="card"><div class="row"><span>Töne</span>${sw(snd,'tgSnd()')}</div><div class="row"><span>Ton testen</span><button onclick="testSnd()">Abspielen</button></div><div class="row" style="border:0"><span>Design</span><button onclick="tgTheme()">${{auto:'Automatisch',dark:'Dunkel',light:'Hell'}[theme]}</button></div></div>
  <h2>Daten</h2><div class="card"><div class="row"><span>Export (JSON)</span><button onclick="exp()">Export</button></div><div class="row" style="border:0"><span>Alle Daten löschen</span><button class="d" onclick="wipe()">Löschen</button></div></div>
  <p class="mut" style="font-size:13px">Alle Daten bleiben auf diesem Gerät. Keine Registrierung, keine Cloud, kein Tracking. Beim Wechsel in eine andere App pausiert das Training automatisch.</p>
