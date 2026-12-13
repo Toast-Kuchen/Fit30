@@ -94,7 +94,7 @@ main h1{font-size:32px;margin:0 0 12px}main h2{font-size:14px;font-weight:700;co
 </div>
 <script>
 'use strict';
-const VERSION='1.11.1';
+const VERSION='1.12.0';
 /* ---------- Trainingsdaten: Übungen, Einheiten, Programme ---------- */
 const LV=['A','F','P'],LVN={A:'Anfänger',F:'Fortgeschritten',P:'Profi'};
 // Posen (je Übung zwei): H,N,P, E1,W1, E2,W2, K1,F1, K2,F2 (x,y)
@@ -362,6 +362,58 @@ const tx=async(s,m,f)=>{const d=await db;return new Promise((res,rej)=>{const t=
 const kvGet=k=>tx('kv','readonly',s=>s.get(k)),kvSet=(k,v)=>tx('kv','readwrite',s=>s.put(v,k)),kvDel=k=>tx('kv','readwrite',s=>s.delete(k));
 const saveProg=()=>kvSet('progress',progress);
 const hAll=()=>tx('hist','readonly',s=>s.getAll()),hAdd=o=>tx('hist','readwrite',s=>s.add(o));
+/* ---------- Eigene Inhalte, Import und Sicherung (seit 1.12.0) ----------
+   Eigene Inhalte (Baukasten) liegen im kv-Schlüssel 'custom' (kein Schemawechsel, die Datenbank bleibt Version 3): {v:1, exercises, sessions, programs, archived}, alle IDs beginnen mit 'u-'.
+   Der Import ersetzt alle Daten in einer einzigen Transaktion (alles oder nichts) und sichert den Stand davor im kv-Schlüssel 'preimport'. */
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const normCustom=c=>{const L=k=>isObj(c)&&Array.isArray(c[k])?c[k].filter(x=>isObj(x)&&typeof x.id==='string'&&/^u-/.test(x.id)):[];return{v:1,exercises:L('exercises'),sessions:L('sessions'),programs:L('programs'),archived:L('archived')}};
+let custom=normCustom(null),preAt=0,IMP=null;
+const saveCustom=()=>kvSet('custom',custom);
+// Exportdatei prüfen (reine Funktion): Format 3 oder 4; Fortschritt wird repariert, unbrauchbare Verlaufseinträge und unbekannte Programme werden übersprungen und gezählt
+function parseImport(raw){const bad=e=>({ok:false,error:e});
+ if(!isObj(raw)||raw.app!=='Fit30')return bad('Das ist keine Fit30-Exportdatei.');
+ if(Number(raw.format)>4)return bad('Die Datei stammt aus einer neueren Version von Fit30 (Format '+String(raw.format).slice(0,10)+'). Bitte zuerst die App aktualisieren.');
+ if(raw.format!==3&&raw.format!==4)return bad('Dieses Exportformat wird nicht unterstützt.');
+ if(!isObj(raw.progress)||!Array.isArray(raw.history))return bad('Die Datei ist unvollständig: Fortschritt oder Verlauf fehlt.');
+ let skipP=0,skipH=0;const progress={};
+ Object.entries(raw.progress).forEach(([id,x])=>{if(!isObj(x)){skipP++;return}if(PRI[id])progress[id]=normState(PRI[id],x);else if(/^u-/.test(id))progress[id]=x;else skipP++});
+ const seen=new Set(),history=[];
+ raw.history.forEach(h=>{const ok=isObj(h)&&['done','partial','aborted'].includes(h.status)&&Number.isInteger(h.day)&&h.day>=1&&(typeof h.date==='string'||typeof h.date==='number')&&!isNaN(new Date(h.date))&&Array.isArray(h.segments)&&h.segments.every(isObj)&&(h.programId===undefined||typeof h.programId==='string');
+  if(!ok){skipH++;return}
+  const e={...h};if(!Number.isInteger(e.id)||e.id<1||seen.has(e.id))delete e.id;else seen.add(e.id);history.push(e)});
+ const active=typeof raw.active==='string'&&(PRI[raw.active]||/^u-/.test(raw.active))?raw.active:PROGRAMS[0].id,cu=normCustom(raw.custom);
+ const progs=Object.keys(progress).map(id=>{const p=PRI[id],nt=p?p.days.filter(d=>d.session).length:0,n=new Set(history.filter(h=>h.programId===id&&h.status==='done').map(h=>h.day)).size;return{id,name:p?p.name:id,stage:Number.isFinite(progress[id].stage)?progress[id].stage:0,n,nt}});
+ return{ok:true,data:{active,progress,history,custom:cu},info:{format:raw.format,version:typeof raw.version==='string'?raw.version.slice(0,20):'',exported:typeof raw.exported==='string'?raw.exported:'',progs,skipP,skipH}}}
+// alle Daten in einer Transaktion ersetzen; Fehler (auch beim Speichern) brechen alles ab und lassen den alten Stand unverändert. backup: Stand davor sichern (Import) oder die Sicherung löschen (Wiederherstellen)
+async function replaceAll(data,backup){const d=await db;
+ await new Promise((res,rej)=>{const t=d.transaction(['kv','hist'],'readwrite'),kv=t.objectStore('kv'),h=t.objectStore('hist');
+  t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('Speichern abgebrochen'));
+  try{if(backup)kv.put(backup,'preimport');else kv.delete('preimport');
+   kv.put(data.progress,'progress');kv.put(data.active,'active');kv.put(data.custom,'custom');kv.delete('session');
+   h.clear();data.history.forEach(x=>h.put(x))}catch(e){try{t.abort()}catch(_){}}});
+ progress=data.progress;custom=data.custom;hist=await hAll();if(S){clearInterval(timer);S=null}useProgram(data.active);await saveProg();preAt=backup?backup.at:0}
+const shOpen=h=>{$('sh').innerHTML=h;$('sheet').classList.remove('hide')};
+const fmtAt=(t,short)=>{const x=new Date(t);return isNaN(x)?'':x.toLocaleString('de-DE',{dateStyle:short?'short':'medium',timeStyle:'short'})};
+const impMsg=(h,t)=>shOpen(`<h1 style="font-size:26px">${h}</h1><p>${esc(t)}</p><button class="p" onclick="closeSh()">Schließen</button>`);
+window.impPick=async el=>{const f=el.files&&el.files[0];el.value='';if(!f)return;
+ if(f.size>2e7)return impMsg('Import nicht möglich','Die Datei ist zu groß (über 20 MB). Es wurde nichts verändert.');
+ let raw;try{raw=JSON.parse(await f.text())}catch(e){return impMsg('Import nicht möglich','Die Datei ist kein gültiges JSON. Es wurde nichts verändert.')}
+ const r=parseImport(raw);if(!r.ok)return impMsg('Import nicht möglich',r.error+' Es wurde nichts verändert.');
+ IMP=r;impSheet()};
+function impSheet(){const i=IMP.info,w=fmtAt(i.exported);
+ shOpen(`<h1 style="font-size:26px">Daten importieren?</h1><p class="mut">Export${w?' vom '+esc(w):''}${i.version?' · Fit30 '+esc(i.version):''}</p>
+ <div class="card">${i.progs.length?i.progs.map(p=>`<div class="row"><span>${esc(p.name)}</span><span class="mut">${p.nt?p.n+' von '+p.nt+' · ':''}Stufe ${p.stage}</span></div>`).join(''):'<div class="row"><span class="mut">Kein Fortschritt in der Datei</span></div>'}<div class="row" style="border:0"><span>Verlauf</span><span class="mut">${IMP.data.history.length} ${IMP.data.history.length===1?'Eintrag':'Einträge'}</span></div></div>
+ ${i.skipP||i.skipH?`<p class="mut" style="font-size:14px">Übersprungen: ${i.skipH?i.skipH+(i.skipH===1?' unbrauchbarer Verlaufseintrag':' unbrauchbare Verlaufseinträge'):''}${i.skipH&&i.skipP?', ':''}${i.skipP?i.skipP+(i.skipP===1?' unbekanntes Programm':' unbekannte Programme'):''}.</p>`:''}
+ <p><b>Alle jetzigen Daten auf diesem Gerät werden ersetzt</b> (Fortschritt und Verlauf aller Programme).${S?' Das unterbrochene Training wird verworfen.':''} Der Stand von jetzt bleibt gesichert und lässt sich unter „Mehr“ wiederherstellen.</p>
+ <div style="display:grid;gap:10px"><button class="p" onclick="impGo()">Jetzt importieren</button><button onclick="closeSh()">Abbrechen</button></div>`)}
+window.impGo=async()=>{if(!IMP)return;const x=IMP;IMP=null;
+ try{await replaceAll(x.data,{at:Date.now(),active:PR.id,progress,history:hist,custom});render();
+  impMsg('Importiert',x.data.history.length+(x.data.history.length===1?' Verlaufseintrag':' Verlaufseinträge')+' und der Fortschritt von '+x.info.progs.length+(x.info.progs.length===1?' Programm':' Programmen')+' sind jetzt auf diesem Gerät. Der Stand davor ist gesichert.')}
+ catch(e){console.warn(e);impMsg('Import fehlgeschlagen','Beim Speichern ist ein Fehler aufgetreten. Es wurde nichts verändert.')}};
+window.impUndoAsk=()=>shOpen(`<h1 style="font-size:26px">Stand wiederherstellen?</h1><p>Der Stand von ${esc(fmtAt(preAt))} (vor dem letzten Import) ersetzt die jetzigen Daten. Danach gibt es keine Sicherung mehr.</p><div style="display:grid;gap:10px"><button class="p" onclick="impUndo()">Wiederherstellen</button><button onclick="closeSh()">Abbrechen</button></div>`);
+window.impUndo=async()=>{try{const b=await kvGet('preimport'),r=b&&parseImport({app:'Fit30',format:4,active:b.active,progress:b.progress,history:b.history,custom:b.custom});if(!r||!r.ok)throw new Error('Sicherung nicht lesbar');
+  await replaceAll(r.data,null);render();impMsg('Wiederhergestellt','Der Stand von vor dem Import ist wieder da.')}
+ catch(e){console.warn(e);impMsg('Wiederherstellen fehlgeschlagen','Es wurde nichts verändert.')}};
 /* ---------- App-Zustand ---------- */
 let hist=[],snd=true,theme='auto',tab='home',S=null,bootErr=null;
 /* Verlauf und Tageszähler gelten je Programm (programId); nur „ein Training pro Kalendertag“ gilt über alle Programme */
@@ -533,7 +585,7 @@ function vHis(){const H=hist.slice().reverse(),all=hist.filter(x=>x.status==='do
 function vSet(){const sw=(on,f)=>`<button class="sw ${on?'on':''}" onclick="${f}"><i></i></button>`;
  return pgHead('Mehr')+`<h2>Training · ${esc(PR.name)}</h2><div class="card"><div class="row" style="border:0"><div><b>Belastungsstufe ${st.stage}</b><br><span class="mut" style="font-size:13px">Dauer ${fmt(durNow())} · ${st.r===1?'1 Runde':st.r+' Runden'} · passt sich nach jeder Einheit an</span></div><div style="display:flex;gap:8px"><button onclick="stg(-1)">−</button><button onclick="stg(1)">+</button></div></div></div>${lvSeg()}
  <h2>Ton und Anzeige</h2><div class="card"><div class="row"><span>Töne</span>${sw(snd,'tgSnd()')}</div><div class="row"><span>Ton testen</span><button onclick="testSnd()">Abspielen</button></div><div class="row" style="border:0"><span>Design</span><button onclick="tgTheme()">${{auto:'Automatisch',dark:'Dunkel',light:'Hell'}[theme]}</button></div></div>
- <h2>Daten</h2><div class="card"><div class="row"><span>Export (JSON)</span><button onclick="exp()">Export</button></div><div class="row" style="border:0"><span>Alle Daten löschen</span><button class="d" onclick="wipe()">Löschen</button></div></div>
+ <h2>Daten</h2><div class="card"><div class="row"><span>Export (JSON)</span><button onclick="exp()">Export</button></div><div class="row"><span>Import (JSON)</span><button onclick="$('impf').click()">Import</button></div>${preAt?`<div class="row"><span>Sicherung<br><span class="mut" style="font-size:13px;white-space:nowrap">${esc(fmtAt(preAt,1))}</span></span><button onclick="impUndoAsk()">Wiederherstellen</button></div>`:''}<div class="row" style="border:0"><span>Alle Daten löschen</span><button class="d" onclick="wipe()">Löschen</button></div></div><input type="file" id="impf" accept=".json,application/json" onchange="impPick(this)" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
  <p class="mut" style="font-size:13px">Alle Daten bleiben auf diesem Gerät. Keine Registrierung, keine Cloud, kein Tracking. Beim Wechsel in eine andere App pausiert das Training automatisch.</p>
  <p class="mut" style="font-size:13px">Fit30 Version ${VERSION}</p>
  <p class="mut" id="vp" style="font-size:12px">${viewInfo()}</p>`}
@@ -545,13 +597,13 @@ function viewInfo(){const ins=s=>{const e=document.createElement('div');e.style.
 window.testSnd=()=>{unlock().then(()=>{if(!snd){alert('Töne sind ausgeschaltet.');return}cue('ws');setTimeout(()=>cue('we'),900);setTimeout(()=>cue('fin'),1800);setTimeout(()=>alert('Gehört: Start, Ende, Trainingsende.\nAudio-Status: '+(AC?AC.state:'nicht verfügbar')+' · Stummschleife: '+(HA_&&!HA_.paused?'läuft':'aus')+' · Ausgabe: '+(useAC()?'WebAudio':'Ersatzweg')),3200)})};
 window.tgSnd=()=>{snd=!snd;kvSet('snd',snd);unlock();if(snd)beep(880);render()};
 window.tgTheme=()=>{theme={auto:'dark',dark:'light',light:'auto'}[theme];kvSet('theme',theme);applyTheme();render()};
-const exportData=()=>({app:'Fit30',format:3,exported:new Date().toISOString(),active:PR.id,progress,history:hist});
-window.exp=async()=>{const blob=new Blob([JSON.stringify(exportData(),null,1)],{type:'application/json'});const f=new File([blob],'fit30-export.json',{type:'application/json'});
+const exportData=()=>({app:'Fit30',format:4,version:VERSION,exported:new Date().toISOString(),active:PR.id,progress,history:hist,custom});
+window.exp=async()=>{const blob=new Blob([JSON.stringify(exportData(),null,1)],{type:'application/json'});const fn='fit30-export-'+new Date().toISOString().slice(0,10)+'.json',f=new File([blob],fn,{type:'application/json'});
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){}}
- const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='fit30-export.json';a.click()};
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()};
 window.wipe=async()=>{if(!confirm('Wirklich alle Trainingsdaten löschen?'))return;const d=await db;d.close();indexedDB.deleteDatabase('fit30');location.reload()};
 /* ---------- Start ---------- */
-(async()=>{try{progress=(await kvGet('progress'))||{};useProgram(await kvGet('active'));snd=(await kvGet('snd'))!==false;theme=(await kvGet('theme'))||'auto';hist=await hAll();
+(async()=>{try{progress=(await kvGet('progress'))||{};useProgram(await kvGet('active'));snd=(await kvGet('snd'))!==false;theme=(await kvGet('theme'))||'auto';hist=await hAll();custom=normCustom(await kvGet('custom'));{const b=await kvGet('preimport');preAt=b&&Number.isFinite(b.at)?b.at:0}
  const s=await kvGet('session');if(s&&(s.v===3||s.v===4)&&PRI[s.pid]){S=s;S.run=false;if(s.pid!==PR.id){useProgram(s.pid);kvSet('active',s.pid)}}else if(s)await kvDel('session');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){bootErr=e;console.warn(e)}
  applyTheme();render();
  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
