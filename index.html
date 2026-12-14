@@ -56,7 +56,7 @@ nav button{display:flex;flex-direction:column;align-items:center;justify-content
 .nxc{background:var(--card);border-radius:16px;padding:10px 14px;text-align:center;font-weight:600}
 .ctl{grid-template-columns:2fr 1fr 1fr;margin-top:10px}.ctl button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.ctl small{font-size:12px;font-weight:600}.ctl #bP{font-size:20px}
 .hero{display:flex;gap:18px;align-items:center}.strip{display:flex;gap:6px;padding:2px 0}
-:root[data-p=bauch-rumpf]{--ac:var(--ph2)}:root[data-p=hit-ganzkoerper]{--ac:var(--ph3)}:root[data-p=beine-gesaess]{--ac:var(--ph4)}:root[data-p=ruecken-schultern]{--ac:var(--ph5)}:root[data-p=beweglichkeit]{--ac:var(--ph6)}
+:root[data-p=bauch-rumpf]{--ac:var(--ph2)}:root[data-p=hit-ganzkoerper]{--ac:var(--ph3)}:root[data-p=beine-gesaess]{--ac:var(--ph4)}:root[data-p=ruecken-schultern]{--ac:var(--ph5)}:root[data-p=beweglichkeit]{--ac:var(--ph6)}:root[data-h="1"]{--ac:var(--ph1)}:root[data-h="2"]{--ac:var(--ph2)}:root[data-h="3"]{--ac:var(--ph3)}:root[data-h="4"]{--ac:var(--ph4)}:root[data-h="5"]{--ac:var(--ph5)}:root[data-h="6"]{--ac:var(--ph6)}
 .dl{font-size:13px;color:var(--mut);margin:0 2px 8px}
 .hero2{display:flex;flex-direction:column;background:var(--card);background:color-mix(in srgb,var(--ac) 15%,var(--card));border-radius:24px;padding:16px;margin:12px 0}
 .hero2 h1{font-size:30px;margin:0 0 12px}.hero2 .sub{order:-1;font-size:13px}
@@ -83,6 +83,10 @@ main h1{font-size:32px;margin:0 0 12px}main h2{font-size:14px;font-weight:700;co
 .fld textarea{resize:none;min-height:120px}.fld input:focus,.fld textarea:focus{outline:0;border-color:var(--ac)}
 .cnt{display:block;text-align:right;font-weight:400;font-size:12.5px;color:var(--mut);margin-top:4px}
 .err{color:#E5484D;font-size:14px;min-height:20px;margin:8px 0 0}.seg.two{grid-template-columns:repeat(2,1fr)}
+.trr{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}.trr span{flex:1;min-width:0;overflow-wrap:anywhere}.trr span b{color:var(--mut);margin-right:6px;font-weight:600}.trr button{flex:none;width:44px;min-height:44px;padding:0}.trr button:disabled{opacity:.3}
+.topt{display:block;width:100%;text-align:left;min-height:56px;padding:10px 14px;margin-top:8px;border:2px solid transparent;background:var(--card)}.topt.on{border-color:var(--ac)}.topt small{display:block;font-weight:400;color:var(--mut);font-size:13px}.topt:disabled{opacity:.55}
+.tpk{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.tpk button{width:44px;min-height:44px;padding:0;border:2px solid transparent;border-radius:14px;display:grid;place-items:center}.tpk button.on{border-color:var(--tx)}.tpk i{width:24px;height:24px;border-radius:12px;display:block}.tpk svg{width:24px;height:24px}
+.tpick{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-height:56px;padding:8px 14px;margin-top:8px;border:2px solid transparent;background:var(--card)}.tpick[hidden]{display:none}.tpick.on{border-color:var(--ac)}.tpick span{flex:1;min-width:0;overflow-wrap:anywhere}.tpick small{display:block;font-weight:400;color:var(--mut);font-size:13px}.tpick em{font-style:normal;font-size:20px;color:var(--ac);width:24px;text-align:center}.tbar{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom));margin-bottom:calc(-20px - env(safe-area-inset-bottom));padding:12px 0 calc(20px + env(safe-area-inset-bottom));background:var(--bg)}
 .xc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;margin:6px 0 0}
 #animTxt{flex:1;min-height:0;background:var(--card);border-radius:24px;padding:14px 18px;box-sizing:border-box;display:flex;text-align:center;font-size:19px;line-height:1.4;overflow:auto;color:var(--tx)}
 #animTxt .atx{margin:auto;display:flex;flex-direction:column;align-items:center;gap:10px}#animTxt .atx.lg{font-size:.88em;line-height:1.35}#animTxt svg{width:44px;height:44px;flex:none;color:var(--ac)}#tr.rest #animTxt{background:var(--card);background:color-mix(in srgb,var(--ac) 10%,var(--card))}
@@ -264,10 +268,10 @@ const newState=(pr,lv)=>{const L=pr.levels[lv]||pr.levels.F;return{level:lv,stag
 function normState(pr,x){const n=newState(pr,x&&LV.includes(x.level)?x.level:'F');if(!x||typeof x!=='object')return n;
  ['stage','ptr','rc','ru'].forEach(k=>{if(Number.isFinite(x[k])&&x[k]>=0)n[k]=x[k]});if(n.ptr>=pr.groups.length)n.ptr=0;
  if(Number.isInteger(x.r)&&x.r>=1)n.r=Math.min(x.r,pr.rounds);if(n.r<2||n.ru>n.stage)n.ru=0;
- progExIds(pr).forEach(id=>{const y=x.ex&&x.ex[id];if(y&&Number.isFinite(y.w))n.ex[id]={s:Math.min(Math.max(0,y.s|0),EXI[id].variants.length-1),w:y.w,pain:!!y.pain}});return n}
+ progExIds(pr).forEach(id=>{const y=x.ex&&x.ex[id];if(y&&Number.isFinite(y.w))n.ex[id]={s:Math.min(Math.max(0,y.s|0),EXI[id].variants.length-1),w:Math.min(y.w,EXI[id].cap),pain:!!y.pain}});return n}
 progress[PR.id]=st=newState(PR,'F');
 // Programm aktivieren: Zustand aus dem gespeicherten Fortschritt (je Programm), sonst Startzustand
-function useProgram(id){PR=PRI[id]||PROGRAMS[0];document.documentElement.dataset.p=PR.id;ND=PR.days.length;NT=PR.days.filter(x=>x.session).length;st=progress[PR.id]=normState(PR,progress[PR.id])}
+function useProgram(id){const q=PRI[id];PR=q&&!q.gone?q:PROGRAMS[0];document.documentElement.dataset.p=PR.id;if(PR.own)document.documentElement.dataset.h=PR.hue;else delete document.documentElement.dataset.h;ND=PR.days.length;NT=PR.days.filter(x=>x.session).length;st=progress[PR.id]=normState(PR,progress[PR.id])}
 const varOf=id=>EXI[id].variants[st.ex[id].s],wOf=id=>Math.max(PR.min,st.ex[id].w);
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 /* Abschnitte einer Einheit: Arbeit (t:'w') und Pause (t:'r'); k = Nummer des Arbeitsabschnitts in der Runde, rd = Runde (fehlt bei älteren Einheiten: 1), sd = Seite (-1 keine), n = Anzeigename, d = Sekunden, p = Pause danach;
@@ -391,8 +395,8 @@ function parseImport(raw){const bad=e=>({ok:false,error:e});
  raw.history.forEach(h=>{const ok=isObj(h)&&['done','partial','aborted'].includes(h.status)&&Number.isInteger(h.day)&&h.day>=1&&(typeof h.date==='string'||typeof h.date==='number')&&!isNaN(new Date(h.date))&&Array.isArray(h.segments)&&h.segments.every(isObj)&&(h.programId===undefined||typeof h.programId==='string');
   if(!ok){skipH++;return}
   const e={...h};if(!Number.isInteger(e.id)||e.id<1||seen.has(e.id))delete e.id;else seen.add(e.id);history.push(e)});
- const active=typeof raw.active==='string'&&(PRI[raw.active]||UID.test(raw.active))?raw.active:PROGRAMS[0].id,cu=normCustom(raw.custom);
- const progs=Object.keys(progress).map(id=>{const p=PRI[id],nt=p?p.days.filter(d=>d.session).length:0,n=new Set(history.filter(h=>h.programId===id&&h.status==='done').map(h=>h.day)).size;return{id,name:p?p.name:id,stage:Number.isFinite(progress[id].stage)?progress[id].stage:0,n,nt}});
+ const active=typeof raw.active==='string'&&(PRI[raw.active]||UID.test(raw.active))?raw.active:PROGRAMS[0].id,cu=normCustom(raw.custom),cn=Object.fromEntries(cu.programs.map(c=>[c.id,squash(c.name).slice(0,OWNT.name)]));
+ const progs=Object.keys(progress).map(id=>{const p=PRI[id],nt=p?p.days.filter(d=>d.session).length:0,n=new Set(history.filter(h=>h.programId===id&&h.status==='done').map(h=>h.day)).size;return{id,name:p?p.name:(cn[id]||id),stage:Number.isFinite(progress[id].stage)?progress[id].stage:0,n,nt}});
  return{ok:true,data:{active,progress,history,custom:cu},info:{format:raw.format,version:typeof raw.version==='string'?raw.version.slice(0,20):'',exported:typeof raw.exported==='string'?raw.exported:'',progs,skipP,skipH}}}
 // alle Daten in einer Transaktion ersetzen; Fehler (auch beim Speichern) brechen alles ab und lassen den alten Stand unverändert. backup: Stand davor sichern (Import) oder die Sicherung löschen (Wiederherstellen)
 async function replaceAll(data,backup){const d=await db;
@@ -432,14 +436,35 @@ const OWNL={name:32,tip:[40,220],harder:50},squash=s=>String(s==null?'':s).repla
 const ownEx=c=>{if(!isObj(c)||typeof c.id!=='string'||!UID.test(c.id))return null;const name=squash(c.name).slice(0,OWNL.name);if(!name)return null;
  const hd=squash(c.harder).slice(0,OWNL.harder),e={id:c.id,name,type:'zeit',variants:hd?[name,name+', '+hd]:[name],cap:c.cap===60?60:45,tip:squash(c.tip),own:true};
  if(c.two)e.sides=[{name:name+' links'},{name:name+' rechts'}];return e};
-let OWN=[],XF=null;
+/* ---------- Eigene Trainings (Baukasten, seit 1.14.0) ----------
+   Rohdaten in custom.programs: {id:'u-…', name, ex:[Übungs-IDs in Reihenfolge, eingebaut oder eigen], pause (10|20|30 s), rhythm ('2'|'3'|'5'), hue 1–6, icon, at, gone (gelöscht: bleibt für den Verlauf auffindbar, steht aber nicht in der Liste)}.
+   ownProg() leitet daraus Programm und Einheit im Format von PROGRAMS/SESSIONS ab: dieselbe Leiter wie Fit30 (20 bis 45/60 s, zweite Runde, schwerere Variante, drei Level), Progressionsgruppen zu höchstens 3 Übungen in der Reihenfolge der Einheit, 30 Tage nach dem gewählten Rhythmus.
+   Programm und Einheit tragen dieselbe ID (PRI und SEI sind getrennte Tabellen); syncCustom() trägt sie ein. */
+const OWNT={name:32,min:3,max:20},PAUSES=[10,20,30],ICONS=['run','core','flame','legs','back','flex'],ICONN=['Laufen','Rumpf','Flamme','Beine','Rücken','Dehnen'],HUEN=['Blau','Orange','Rot','Violett','Türkis','Pink'],
+ RHY=[{id:'2',name:'Jeden zweiten Tag',pat:[1,0]},{id:'3',name:'Dreimal pro Woche',pat:[1,0,1,0,1,0,0]},{id:'5',name:'Fünfmal pro Woche',pat:[1,1,1,1,1,0,0]}];
+RHY.forEach(r=>{r.n=Array.from({length:30},(_,i)=>r.pat[i%r.pat.length]).reduce((a,b)=>a+b,0)});
+const rhyOf=id=>RHY.find(r=>r.id===id)||RHY[0];
+function ownProg(c,look=id=>EXI[id]){
+ if(!isObj(c)||typeof c.id!=='string'||!UID.test(c.id))return null;
+ const name=squash(c.name).slice(0,OWNT.name),ids=[...new Set((Array.isArray(c.ex)?c.ex:[]).filter(i=>typeof i==='string'&&look(i)))].slice(0,OWNT.max);
+ if(!name||!ids.length)return null;
+ const pause=PAUSES.includes(c.pause)?c.pause:20,ry=rhyOf(c.rhythm),k=Math.ceil(ids.length/3),groups=Array.from({length:k},()=>[]);
+ ids.forEach((id,i)=>groups[Math.floor(i*k/ids.length)].push(id));
+ return{pr:{id:c.id,name,own:true,rhythm:ry.id,pause,hue:Number.isInteger(c.hue)&&c.hue>=1&&c.hue<=6?c.hue:1,icon:ICONS.includes(c.icon)?c.icon:'run',
+   desc:'Eigenes Training: '+ids.length+(ids.length===1?' Übung, ':' Übungen, ')+ry.name[0].toLowerCase()+ry.name.slice(1),note:'',days:Array.from({length:30},(_,i)=>ry.pat[i%ry.pat.length]?{session:c.id}:{rest:true}),groups,
+   min:20,base:30,step:5,rounds:2,roundPause:60,r2at:40,levels:{A:{s:0,w:30,r:1},F:{s:0,w:40,r:1},P:{s:1,w:30,r:2}},gone:!!c.gone},
+  se:{id:c.id,name,items:ids.map(ex=>({ex,pause}))}}}
+let OWN=[],OWNP=[],XF=null,TF=null;
 function syncCustom(){Object.keys(EXI).forEach(k=>{if(UID.test(k))delete EXI[k]});OWN=[];
- custom.archived.forEach(c=>{const e=ownEx(c);if(e)EXI[e.id]=e});custom.exercises.forEach(c=>{const e=ownEx(c);if(e){EXI[e.id]=e;OWN.push(e)}})}
-const newOwnId=()=>{let id;do{id='u-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}while(EXI[id]||custom.exercises.concat(custom.archived).some(x=>x&&x.id===id));return id};
+ custom.archived.forEach(c=>{const e=ownEx(c);if(e)EXI[e.id]=e});custom.exercises.forEach(c=>{const e=ownEx(c);if(e){EXI[e.id]=e;OWN.push(e)}});
+ Object.keys(PRI).forEach(k=>{if(UID.test(k))delete PRI[k]});Object.keys(SEI).forEach(k=>{if(UID.test(k))delete SEI[k]});OWNP=[];
+ custom.programs.forEach(c=>{const o=ownProg(c);if(o){PRI[o.pr.id]=o.pr;SEI[o.pr.id]=o.se;if(!o.pr.gone)OWNP.push(o.pr)}});
+ if(PR.own)useProgram(PR.id)}
+const newOwnId=()=>{let id;do{id='u-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}while(EXI[id]||PRI[id]||SEI[id]||custom.exercises.concat(custom.archived,custom.programs).some(x=>x&&x.id===id));return id};
 const exNames=x=>[x.name,...(x.sides||[]).map(s=>s.name)].map(n=>n.toLowerCase());
 window.exList=()=>{XF=null;
  const L=OWN.map(e=>`<div class="card" style="padding:14px"><b>${esc(e.name)}</b><div class="mut" style="font-size:13px">bis ${e.cap} s${e.sides?' · links und rechts':''}${e.variants[1]?' · schwerer: '+esc(e.variants[1].slice(e.name.length+2)):''}</div><p class="xc mut">${esc(e.tip)}</p><div style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="exForm('${e.id}')">Bearbeiten</button><button class="d" onclick="exDel('${e.id}')">Löschen</button></div></div>`).join('');
- shOpen(`<h1 style="font-size:28px">Eigene Übungen</h1><p class="mut">Sie haben keine Animation: Im Training steht stattdessen deine Beschreibung. Eigene Trainings aus diesen Übungen folgen in einer der nächsten Versionen.</p>${L||'<div class="card mut">Noch keine eigene Übung angelegt.</div>'}<div style="display:grid;gap:10px;margin-top:6px"><button class="p" onclick="exForm()">Neue Übung</button><button onclick="closeSh()">Schließen</button></div>`)};
+ shOpen(`<h1 style="font-size:28px">Eigene Übungen</h1><p class="mut">Sie haben keine Animation: Im Training steht stattdessen deine Beschreibung. Aus ihnen und den eingebauten Übungen stellst du unter „Eigene Trainings“ ein Training zusammen.</p>${L||'<div class="card mut">Noch keine eigene Übung angelegt.</div>'}<div style="display:grid;gap:10px;margin-top:6px"><button class="p" onclick="exForm()">Neue Übung</button><button onclick="closeSh()">Schließen</button></div>`)};
 window.exForm=id=>{const c=id?custom.exercises.find(x=>x.id===id):null;if(id&&!c)return exList();
  XF={id:id||'',cap:c&&c.cap===60?60:45,two:!!(c&&c.two)};
  shOpen(`<h1 style="font-size:28px">${c?'Übung bearbeiten':'Neue Übung'}</h1>
@@ -463,10 +488,61 @@ window.exSave=async()=>{if(!XF)return;const name=squash($('xn').value),tip=squas
  const nc={...custom,exercises:list};try{await kvSet('custom',nc)}catch(e){console.warn(e);return err('Speichern fehlgeschlagen. Es wurde nichts verändert.')}
  custom=nc;syncCustom();render();exList()};
 window.exDel=async id=>{const c=custom.exercises.find(x=>x.id===id);if(!c)return;
+ const use=custom.programs.filter(p=>!p.gone&&Array.isArray(p.ex)&&p.ex.includes(id));
+ if(use.length){alert('„'+squash(c.name)+'“ steckt noch in '+(use.length===1?'dem Training ':'den Trainings ')+use.map(p=>'„'+squash(p.name)+'“').join(', ')+'. Bitte die Übung erst dort entfernen.');return}
  if(!confirm('„'+squash(c.name)+'“ löschen? Bisherige Einträge im Verlauf bleiben erhalten.'))return;
  const nc={...custom,exercises:custom.exercises.filter(x=>x.id!==id),archived:custom.archived.concat([{...c,gone:Date.now()}])};
  try{await kvSet('custom',nc)}catch(e){console.warn(e);alert('Löschen fehlgeschlagen. Es wurde nichts verändert.');return}
  custom=nc;syncCustom();render();exList()};
+/* Oberfläche: „Mehr → Eigene Inhalte → Eigene Trainings“ (trList, trForm, trRender, trPick, trSave, trDel). TF = Entwurf des Formulars (bleibt beim Wechsel zwischen Formular und Übungsauswahl erhalten) */
+const trN=n=>n+(n===1?' Übung':' Übungen');
+function draftDur(){const o=ownProg({...TF,id:'u-entwurf',name:TF.name||'Entwurf'});if(!o)return 0;SEI['u-entwurf']=o.se;try{return durFor(o.pr,'A')}finally{delete SEI['u-entwurf']}}
+window.trList=()=>{TF=null;
+ const L=OWNP.map(p=>`<div class="card" style="padding:14px"><b>${esc(p.name)}</b><div class="mut" style="font-size:13px">${trN(progExIds(p).length)} · ${fmt(durFor(p,'A'))} Min · ${esc(rhyOf(p.rhythm).name)}</div><div style="display:flex;gap:8px;margin-top:10px"><button style="flex:1" onclick="trForm('${p.id}')">Bearbeiten</button><button class="d" onclick="trDel('${p.id}')">Löschen</button></div></div>`).join('');
+ shOpen(`<h1 style="font-size:28px">Eigene Trainings</h1><p class="mut">Stell aus eingebauten und eigenen Übungen ein Training zusammen. Es bekommt wie die eingebauten Programme drei Level, eine Steigerung von Einheit zu Einheit und eine Karte auf der Startseite.</p>${L||'<div class="card mut">Noch kein eigenes Training angelegt.</div>'}<div style="display:grid;gap:10px;margin-top:6px"><button class="p" onclick="trForm()">Neues Training</button><button onclick="closeSh()">Schließen</button></div>`)};
+window.trForm=id=>{const p=id?OWNP.find(x=>x.id===id):null;if(id&&!p)return trList();
+ TF=p?{id:p.id,name:p.name,ex:SEI[p.id].items.map(i=>i.ex),pause:p.pause,rhythm:p.rhythm,hue:p.hue,icon:p.icon,lock:hist.some(h=>h.programId===p.id)}:{id:'',name:'',ex:[],pause:20,rhythm:'2',hue:1,icon:'run',lock:false};
+ trRender()};
+function trRender(){const f=TF,n=f.ex.length,d=n?draftDur():0;
+ shOpen(`<h1 style="font-size:28px">${f.id?'Training bearbeiten':'Neues Training'}</h1>
+ <label class="fld">Name<input id="tn" maxlength="${OWNT.name}" autocomplete="off" value="${esc(f.name)}" oninput="TF.name=this.value"></label><p class="err" id="tne" role="alert" style="min-height:0;margin:6px 0 0"></p>
+ <h2>Übungen</h2>${n?f.ex.map((id,i)=>`<div class="trr"><span><b>${i+1}</b>${esc(EXI[id].name)}</span><button aria-label="Nach oben" ${i?'':'disabled'} onclick="trMv(${i},-1)">▲</button><button aria-label="Nach unten" ${i<n-1?'':'disabled'} onclick="trMv(${i},1)">▼</button><button class="d" aria-label="Entfernen" onclick="trRm(${i})">✕</button></div>`).join(''):'<div class="card mut">Noch keine Übung gewählt.</div>'}
+ <button style="width:100%;margin-top:10px" onclick="trPick()">Übungen wählen</button>
+ <p class="mut" style="font-size:13px">${trN(n)}${d?' · '+fmt(d)+' Min im Anfänger-Level':''}</p>
+ <h2>Pause zwischen den Übungen</h2><div class="seg">${PAUSES.map(x=>`<button class="${f.pause===x?'on':''}" onclick="trSet('pause',${x})">${x} s</button>`).join('')}</div>
+ <h2>Rhythmus</h2>${RHY.map(r=>`<button class="topt ${f.rhythm===r.id?'on':''}" ${f.lock&&f.rhythm!==r.id?'disabled':''} onclick="trSet('rhythm','${r.id}')">${r.name}<small>${r.n} Einheiten in 30 Tagen</small></button>`).join('')}${f.lock?'<p class="mut" style="font-size:13px">Der Rhythmus lässt sich nicht mehr ändern, weil mit diesem Training schon trainiert wurde.</p>':''}
+ <h2>Aussehen</h2><div class="tpk" role="group" aria-label="Farbe">${HUEN.map((h,i)=>`<button class="${f.hue===i+1?'on':''}" aria-label="${h}" aria-pressed="${f.hue===i+1}" onclick="trSet('hue',${i+1})"><i style="background:var(--ph${i+1})"></i></button>`).join('')}</div>
+ <div class="tpk" role="group" aria-label="Symbol" style="color:var(--ph${f.hue})">${ICONS.map((k,i)=>`<button class="${f.icon===k?'on':''}" aria-label="${ICONN[i]}" aria-pressed="${f.icon===k}" onclick="trSet('icon','${k}')">${PIC[k]}</button>`).join('')}</div>
+ <p class="err" id="te" role="alert"></p>
+ <div style="display:grid;gap:10px"><button class="p" onclick="trSave()">Speichern</button><button onclick="trList()">Abbrechen</button></div>`)}
+const trRe=()=>{const t=$('sh').scrollTop;trRender();$('sh').scrollTop=t};
+window.trSet=(k,v)=>{if(k==='rhythm'&&TF.lock)return;TF[k]=v;trRe()};
+window.trMv=(i,d)=>{const j=i+d;if(j<0||j>=TF.ex.length)return;[TF.ex[i],TF.ex[j]]=[TF.ex[j],TF.ex[i]];trRe()};
+window.trRm=i=>{TF.ex.splice(i,1);trRe()};
+const trAll=()=>OWN.concat(EXERCISES.slice().sort((a,b)=>a.name.localeCompare(b.name,'de')));
+window.trPick=()=>{const row=e=>{const on=TF.ex.includes(e.id);return `<button class="tpick ${on?'on':''}" id="tp-${e.id}" data-n="${esc(e.name.toLowerCase())}" aria-pressed="${on}" onclick="trTog('${e.id}')"><span>${esc(e.name)}<small>${e.own?'eigene Übung · ':''}bis ${e.cap} s${e.sides?' · links und rechts':''}</small></span><em>${on?'✓':''}</em></button>`};
+ shOpen(`<h1 style="font-size:28px">Übungen wählen</h1><p class="mut" style="margin:0">Die Reihenfolge stellst du danach im Training ein. Höchstens ${OWNT.max} Übungen.</p><label class="fld">Suchen<input id="tq" autocomplete="off" oninput="trFilter()"></label><p class="err" id="tm" role="alert"></p><div id="tl">${trAll().map(row).join('')}</div><div class="tbar"><button class="p" id="tdone" onclick="trRender()"></button></div>`);trCount()};
+const trCount=()=>{$('tdone').textContent='Fertig · '+(TF.ex.length?TF.ex.length+' gewählt':'keine gewählt')};
+window.trFilter=()=>{const q=squash($('tq').value).toLowerCase();document.querySelectorAll('#tl .tpick').forEach(b=>{b.hidden=!!q&&!b.dataset.n.includes(q)})};
+window.trTog=id=>{const i=TF.ex.indexOf(id),b=$('tp-'+id);$('tm').textContent='';
+ if(i>=0)TF.ex.splice(i,1);else{if(TF.ex.length>=OWNT.max){$('tm').textContent='Höchstens '+OWNT.max+' Übungen in einem Training.';return}TF.ex.push(id)}
+ const on=i<0;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.querySelector('em').textContent=on?'✓':'';trCount()};
+window.trSave=async()=>{if(!TF)return;const f=TF,name=squash(f.name),err=(m,fld)=>{$(fld?'tne':'te').textContent=m;if(fld)$(fld).focus()};$('tne').textContent=$('te').textContent='';
+ if(name.length<2)return err('Bitte einen Namen mit mindestens 2 Zeichen eingeben.','tn');
+ if(PROGRAMS.concat(OWNP).some(p=>p.id!==f.id&&p.name.toLowerCase()===name.toLowerCase()))return err('Ein Training mit diesem Namen gibt es schon. Bitte einen anderen Namen wählen.','tn');
+ if(f.ex.length<OWNT.min)return err('Bitte mindestens '+OWNT.min+' Übungen wählen.');
+ const run=!!f.id&&S&&S.pid===f.id;
+ if(run&&!confirm('Es gibt ein unterbrochenes Training in diesem Programm. Speichern und das Training verwerfen?'))return;
+ const rec={name,ex:f.ex.slice(),pause:f.pause,rhythm:f.rhythm,hue:f.hue,icon:f.icon},list=f.id?custom.programs.map(x=>x.id===f.id?{...x,...rec}:x):custom.programs.concat([{id:newOwnId(),at:Date.now(),...rec}]);
+ const nc={...custom,programs:list};try{await kvSet('custom',nc)}catch(e){console.warn(e);return err('Speichern fehlgeschlagen. Es wurde nichts verändert.')}
+ custom=nc;if(run){S=null;clearInterval(timer);await kvDel('session')}syncCustom();render();trList()};
+window.trDel=async id=>{const c=custom.programs.find(x=>x.id===id&&!x.gone);if(!c)return;const run=S&&S.pid===id;
+ if(!confirm('„'+squash(c.name)+'“ löschen? Der Fortschritt in diesem Training geht verloren, bisherige Einträge im Verlauf bleiben erhalten.'+(run?'\nDas unterbrochene Training wird verworfen.':'')))return;
+ const nc={...custom,programs:custom.programs.map(x=>x.id===id?{...x,gone:Date.now()}:x)};
+ try{await kvSet('custom',nc)}catch(e){console.warn(e);alert('Löschen fehlgeschlagen. Es wurde nichts verändert.');return}
+ custom=nc;if(run){S=null;clearInterval(timer);await kvDel('session')}
+ if(PR.id===id){useProgram(PROGRAMS[0].id);await kvSet('active',PR.id)}
+ delete progress[id];syncCustom();await saveProg();render();trList()};
 /* ---------- App-Zustand ---------- */
 let hist=[],snd=true,theme='auto',tab='home',S=null,bootErr=null;
 /* Verlauf und Tageszähler gelten je Programm (programId); nur „ein Training pro Kalendertag“ gilt über alle Programme */
@@ -577,7 +653,7 @@ function render(){$('nav').innerHTML=NAVI.map(n=>`<button class="${tab===n[0]?'o
 window.go=t=>{tab=t;render()};
 window.setLv=l=>{if(l===st.level||!confirm('Belastungsstufe auf den Start von '+LVN[l]+' zurücksetzen? Der Verlauf bleibt erhalten.'))return;st=progress[PR.id]=newState(PR,l);saveProg();render()};
 /* Programmübersicht auf der Startseite: je Programm eine kleine Karte (Name, Stand, Fortschrittsbalken); Antippen öffnet das Programm (pickProg) */
-function progOv(){return `<div class="pov ${PROGRAMS.length<3?'few':''}" role="group" aria-label="Programme">`+PROGRAMS.map(p=>{const on=p.id===PR.id,x=progress[p.id],nt=p.days.filter(d=>d.session).length,n=new Set(hist.filter(h=>h.programId===p.id&&h.status==='done').map(h=>h.day)).size,sg=on?st.stage:x?normState(p,x).stage:0,
+function progOv(){const AP=PROGRAMS.concat(OWNP);return `<div class="pov ${AP.length<3?'few':''}" role="group" aria-label="Programme">`+AP.map(p=>{const on=p.id===PR.id,x=progress[p.id],nt=p.days.filter(d=>d.session).length,n=new Set(hist.filter(h=>h.programId===p.id&&h.status==='done').map(h=>h.day)).size,sg=on?st.stage:x?normState(p,x).stage:0,
   sub=!x&&!on?'Neu · Level wählen':n>=nt?'Abgeschlossen':`${n} von ${nt} · Stufe ${sg}`;
   return `<button class="pc ${on?'on':''}" style="--c:var(--ph${p.hue||1})" aria-pressed="${on}" onclick="pickProg('${p.id}')"><b>${PIC[p.icon]||''}<em>${esc(p.name)}</em></b><span>${sub}</span><div class="bar"><i style="width:${Math.min(100,Math.round(n/nt*100))}%"></i></div></button>`}).join('')+'</div>'}
 function vHome(){const d=curDay(),D=doneDays(),n=D.size,tr=NT-n;
@@ -640,7 +716,7 @@ function vHis(){const H=hist.slice().reverse(),all=hist.filter(x=>x.status==='do
 function vSet(){const sw=(on,f)=>`<button class="sw ${on?'on':''}" onclick="${f}"><i></i></button>`;
  return pgHead('Mehr')+`<h2>Training · ${esc(PR.name)}</h2><div class="card"><div class="row" style="border:0"><div><b>Belastungsstufe ${st.stage}</b><br><span class="mut" style="font-size:13px">Dauer ${fmt(durNow())} · ${st.r===1?'1 Runde':st.r+' Runden'} · passt sich nach jeder Einheit an</span></div><div style="display:flex;gap:8px"><button onclick="stg(-1)">−</button><button onclick="stg(1)">+</button></div></div></div>${lvSeg()}
  <h2>Ton und Anzeige</h2><div class="card"><div class="row"><span>Töne</span>${sw(snd,'tgSnd()')}</div><div class="row"><span>Ton testen</span><button onclick="testSnd()">Abspielen</button></div><div class="row" style="border:0"><span>Design</span><button onclick="tgTheme()">${{auto:'Automatisch',dark:'Dunkel',light:'Hell'}[theme]}</button></div></div>
- <h2>Eigene Inhalte</h2><div class="card"><div class="row" style="border:0"><span>Eigene Übungen<br><span class="mut" style="font-size:13px">${OWN.length?OWN.length+(OWN.length===1?' Übung':' Übungen'):'Noch keine'}</span></span><button onclick="exList()">Verwalten</button></div></div>
+ <h2>Eigene Inhalte</h2><div class="card"><div class="row"><span>Eigene Übungen<br><span class="mut" style="font-size:13px">${OWN.length?OWN.length+(OWN.length===1?' Übung':' Übungen'):'Noch keine'}</span></span><button onclick="exList()">Verwalten</button></div><div class="row" style="border:0"><span>Eigene Trainings<br><span class="mut" style="font-size:13px">${OWNP.length?OWNP.length+(OWNP.length===1?' Training':' Trainings'):'Noch keine'}</span></span><button onclick="trList()">Verwalten</button></div></div>
  <h2>Daten</h2><div class="card"><div class="row"><span>Export (JSON)</span><button onclick="exp()">Export</button></div><div class="row"><span>Import (JSON)</span><button onclick="$('impf').click()">Import</button></div>${preAt?`<div class="row"><span>Sicherung<br><span class="mut" style="font-size:13px;white-space:nowrap">${esc(fmtAt(preAt,1))}</span></span><button onclick="impUndoAsk()">Wiederherstellen</button></div>`:''}<div class="row" style="border:0"><span>Alle Daten löschen</span><button class="d" onclick="wipe()">Löschen</button></div></div><input type="file" id="impf" accept=".json,application/json" onchange="impPick(this)" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
  <p class="mut" style="font-size:13px">Alle Daten bleiben auf diesem Gerät. Keine Registrierung, keine Cloud, kein Tracking. Beim Wechsel in eine andere App pausiert das Training automatisch.</p>
  <p class="mut" style="font-size:13px">Fit30 Version ${VERSION}</p>
@@ -659,8 +735,8 @@ window.exp=async()=>{const blob=new Blob([JSON.stringify(exportData(),null,1)],{
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;a.click()};
 window.wipe=async()=>{if(!confirm('Wirklich alle Trainingsdaten löschen?'))return;const d=await db;d.close();indexedDB.deleteDatabase('fit30');location.reload()};
 /* ---------- Start ---------- */
-(async()=>{try{progress=(await kvGet('progress'))||{};useProgram(await kvGet('active'));snd=(await kvGet('snd'))!==false;theme=(await kvGet('theme'))||'auto';hist=await hAll();custom=normCustom(await kvGet('custom'));syncCustom();{const b=await kvGet('preimport');preAt=b&&Number.isFinite(b.at)?b.at:0}
- const s=await kvGet('session');if(s&&(s.v===3||s.v===4)&&PRI[s.pid]){S=s;S.run=false;if(s.pid!==PR.id){useProgram(s.pid);kvSet('active',s.pid)}}else if(s)await kvDel('session');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){bootErr=e;console.warn(e)}
+(async()=>{try{progress=(await kvGet('progress'))||{};custom=normCustom(await kvGet('custom'));syncCustom();useProgram(await kvGet('active'));snd=(await kvGet('snd'))!==false;theme=(await kvGet('theme'))||'auto';hist=await hAll();{const b=await kvGet('preimport');preAt=b&&Number.isFinite(b.at)?b.at:0}
+ const s=await kvGet('session');if(s&&(s.v===3||s.v===4)&&PRI[s.pid]&&!PRI[s.pid].gone){S=s;S.run=false;if(s.pid!==PR.id){useProgram(s.pid);kvSet('active',s.pid)}}else if(s)await kvDel('session');if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){bootErr=e;console.warn(e)}
  applyTheme();render();
  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script></body></html>

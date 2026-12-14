@@ -1867,6 +1867,201 @@ if (browser) {
     } finally { await a.ctx.close(); await b.ctx.close(); }
   });
 
+  await test('B45', 'Eigene Trainings: anlegen mit Prüfung, Auswahl und Reihenfolge, Programmkarte, Start und Training, Leiter, Rhythmus, bearbeiten, löschen, verwendete Übungen gesperrt, Export und Import', async () => {
+    const a = await freshApp(), b = await freshApp();
+    try {
+      const p = a.page;
+      const clickIn = (pg, sel, re) => pg.evaluate((s, r) => { const x = [...document.querySelectorAll(s + ' button')].find((e) => new RegExp(r).test(e.textContent) && !e.disabled); if (!x) return false; x.click(); return true; }, sel, re.source);
+      const shText = (pg) => pg.evaluate(() => document.getElementById('sh').innerText.replace(/\s+/g, ' '));
+      const waitSh = (pg, re) => pg.waitForFunction((s) => !document.getElementById('sheet').classList.contains('hide') && new RegExp(s).test(document.getElementById('sh').innerText), { timeout: 8000 }, re.source);
+      const setVal = (pg, sel, v) => pg.evaluate((s, v) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, sel, v);
+      const save = async () => { await clickIn(p, '#sh', /^Speichern$/); await sleep(250); return p.evaluate(() => ['tne', 'te'].map((i) => document.getElementById(i) ? document.getElementById(i).textContent : '').join('')); };
+      const rowNames = () => p.evaluate(() => [...document.querySelectorAll('#sh .trr span')].map((e) => e.textContent.replace(/^\d+/, '')));
+      // zwei eigene Übungen als Baustein
+      await p.evaluate(() => { custom.exercises.push({ id: 'u-eins', name: 'Eigene Eins', tip: 'Eine eigene Übung, die ohne Bild gut zu verstehen ist: Ausgangsstellung, Bewegung, Atmung.', cap: 45, harder: 'mit Gewicht' }, { id: 'u-zwei', name: 'Eigene Zwei', tip: 'Eine zweite eigene Übung, die ohne Bild gut zu verstehen ist: Ausgangsstellung, Bewegung, Atmung.', cap: 60, two: true }); syncCustom(); });
+      // Mehr: Eintrag ohne Trainings, Liste leer
+      let t = await p.evaluate(() => { go('set'); return document.getElementById('m').innerText.replace(/\s+/g, ' '); });
+      assert(/Eigene Trainings Noch keine Verwalten/.test(t), 'Mehr ohne eigene Trainings: ' + t.slice(0, 400));
+      await p.evaluate(() => trList()); await waitSh(p, /Noch kein eigenes Training angelegt/);
+      await clickIn(p, '#sh', /Neues Training/); await waitSh(p, /Pause zwischen den Übungen/);
+      assert(/Noch keine Übung gewählt/.test(await shText(p)) && /15 Einheiten in 30 Tagen/.test(await shText(p)) && /13 Einheiten in 30 Tagen/.test(await shText(p)) && /22 Einheiten in 30 Tagen/.test(await shText(p)), 'Formular: ' + (await shText(p)).slice(0, 400));
+      // Prüfungen
+      let e = await save(); assert(/mindestens 2 Zeichen/.test(e), 'leerer Name: ' + e);
+      await setVal(p, '#tn', 'fit30'); e = await save(); assert(/gibt es schon/.test(e), 'Name wie ein eingebautes Programm (Groß-/Kleinschreibung egal): ' + e);
+      await setVal(p, '#tn', 'Mein  Training '); e = await save(); assert(/mindestens 3 Übungen/.test(e), 'zu wenige Übungen: ' + e);
+      assert(await p.evaluate(() => custom.programs.length) === 0, 'bei Fehlern wird nichts gespeichert');
+      // Auswahl: Suche, Zähler, eigene zuerst
+      await clickIn(p, '#sh', /Übungen wählen/); await waitSh(p, /Höchstens 20 Übungen/);
+      let pk = await p.evaluate(() => ({ rows: document.querySelectorAll('#tl .tpick').length, first: document.querySelector('#tl .tpick').innerText.replace(/\s+/g, ' '), done: document.getElementById('tdone').textContent }));
+      assert(pk.rows === 41 && /^Eigene Eins eigene Übung · bis 45 s/.test(pk.first) && pk.done === 'Fertig · keine gewählt', 'Auswahl: ' + JSON.stringify(pk));
+      await setVal(p, '#tq', 'stütz'); const vis = await p.evaluate(() => [...document.querySelectorAll('#tl .tpick')].filter((x) => !x.hidden).map((x) => x.querySelector('span').firstChild.textContent));
+      assert(vis.length >= 3 && vis.every((n) => /stütz/i.test(n)) && vis.includes('Unterarmstütz'), 'Suche: ' + vis.join());
+      await setVal(p, '#tq', '');
+      for (const id of ['plank', 'u-eins', 'squats', 'dead-bug', 'u-zwei']) await p.click('#tp-' + id);
+      pk = await p.evaluate(() => ({ ex: TF.ex.join(), done: document.getElementById('tdone').textContent, on: document.querySelectorAll('#tl .tpick.on').length, pressed: document.getElementById('tp-plank').getAttribute('aria-pressed') }));
+      assert(pk.ex === 'plank,u-eins,squats,dead-bug,u-zwei' && pk.done === 'Fertig · 5 gewählt' && pk.on === 5 && pk.pressed === 'true', 'Wahl: ' + JSON.stringify(pk));
+      await p.click('#tp-squats'); assert(await p.evaluate(() => TF.ex.join()) === 'plank,u-eins,dead-bug,u-zwei' && await p.evaluate(() => document.getElementById('tdone').textContent) === 'Fertig · 4 gewählt', 'Abwählen');
+      // höchstens 20
+      const mx = await p.evaluate(() => { const ids = trAll().map((x) => x.id); TF.ex = ids.slice(0, 20); document.getElementById('tp-' + ids[25]).click(); return { n: TF.ex.length, m: document.getElementById('tm').textContent }; });
+      assert(mx.n === 20 && /Höchstens 20/.test(mx.m), 'Obergrenze 20: ' + JSON.stringify(mx));
+      await p.evaluate(() => { TF.ex = ['plank', 'u-eins', 'dead-bug', 'u-zwei']; });
+      await clickIn(p, '#sh', /^Fertig/); await waitSh(p, /Pause zwischen den Übungen/);
+      assert(await p.evaluate(() => document.getElementById('tn').value) === 'Mein  Training ', 'Name bleibt beim Wechsel erhalten');
+      // Reihenfolge ändern: Eigene Eins nach oben, Toter Käfer nach unten, Eigene Zwei entfernen und wieder aufnehmen
+      let names = await rowNames(); assert(names.join() === 'Unterarmstütz,Eigene Eins,Toter Käfer,Eigene Zwei', 'Reihenfolge: ' + names.join());
+      await p.evaluate(() => document.querySelectorAll('#sh .trr')[1].querySelector('button[aria-label="Nach oben"]').click());
+      await p.evaluate(() => document.querySelectorAll('#sh .trr')[2].querySelector('button[aria-label="Nach unten"]').click());
+      names = await rowNames(); assert(names.join() === 'Eigene Eins,Unterarmstütz,Eigene Zwei,Toter Käfer', 'nach ▲ und ▼: ' + names.join());
+      const dis = await p.evaluate(() => ({ first: document.querySelectorAll('#sh .trr')[0].querySelector('button[aria-label="Nach oben"]').disabled, last: document.querySelectorAll('#sh .trr')[3].querySelector('button[aria-label="Nach unten"]').disabled }));
+      assert(dis.first && dis.last, 'erste Zeile ohne ▲, letzte ohne ▼');
+      await p.evaluate(() => document.querySelectorAll('#sh .trr')[2].querySelector('button[aria-label="Entfernen"]').click());
+      names = await rowNames(); assert(names.join() === 'Eigene Eins,Unterarmstütz,Toter Käfer', 'nach ✕: ' + names.join());
+      e = await save(); assert(e === '', 'drei Übungen reichen: ' + e);
+      await waitSh(p, /Eigene Trainings/); await p.evaluate(() => trForm(custom.programs[0].id)); await waitSh(p, /Training bearbeiten/);
+      await clickIn(p, '#sh', /Übungen wählen/); await waitSh(p, /Höchstens/); await p.click('#tp-u-zwei'); await clickIn(p, '#sh', /^Fertig/); await waitSh(p, /Pause zwischen/);
+      // Pause, Rhythmus, Farbe, Symbol
+      await clickIn(p, '#sh', /^10 s$/); await clickIn(p, '#sh', /Dreimal pro Woche/); await p.click('#sh .tpk button[aria-label="Violett"]'); await p.click('#sh .tpk button[aria-label="Beine"]');
+      const fm = await p.evaluate(() => ({ tf: JSON.stringify({ ...TF, name: TF.name }), sum: [...document.querySelectorAll('#sh p.mut')].map((x) => x.textContent).find((x) => /Min im Anfänger/.test(x)) }));
+      // Dauer: 3 eingebaute/eigene mit einem Abschnitt + Eigene Zwei mit zwei Seiten = 5 Abschnitte à 30 s, 4 Pausen à 10 s
+      assert(/"pause":10/.test(fm.tf) && /"rhythm":"3"/.test(fm.tf) && /"hue":4/.test(fm.tf) && /"icon":"legs"/.test(fm.tf) && /4 Übungen · 3:10 Min im Anfänger-Level/.test(fm.sum), 'Formularzustand: ' + JSON.stringify(fm));
+      assert(await save() === '', 'speichern');
+      await waitSh(p, /Eigene Trainings/);
+      t = await shText(p); assert(/Mein Training 4 Übungen · 3:10 Min · Dreimal pro Woche Bearbeiten Löschen/.test(t), 'Liste: ' + t);
+      const raw = await p.evaluate(() => JSON.parse(JSON.stringify(custom.programs)));
+      assert(raw.length === 1 && /^u-[a-z0-9]+$/.test(raw[0].id) && raw[0].name === 'Mein Training' && raw[0].ex.join() === 'u-eins,plank,dead-bug,u-zwei' && raw[0].pause === 10 && raw[0].rhythm === '3' && raw[0].hue === 4 && raw[0].icon === 'legs' && typeof raw[0].at === 'number', 'Rohdaten: ' + JSON.stringify(raw));
+      const id = raw[0].id;
+      // Neustart: bleibt erhalten; Karte auf der Startseite
+      await p.reload({ waitUntil: 'load' }); await waitApp(p);
+      let h = await p.evaluate((id) => { go('home'); const c = [...document.querySelectorAll('.pov .pc')]; const k = c[c.length - 1]; return { n: c.length, name: k.querySelector('em').textContent, sub: k.querySelector('span').textContent, c: k.style.getPropertyValue('--c'), svg: !!k.querySelector('svg'), inPRI: !!PRI[id], ses: !!SEI[id] }; }, id);
+      assert(h.n === 7 && h.name === 'Mein Training' && h.sub === 'Neu · Level wählen' && h.c === 'var(--ph4)' && h.svg && h.inPRI && h.ses, 'Karte nach Neustart: ' + JSON.stringify(h));
+      assert(await p.evaluate(() => PROGRAMS.length) === 6, 'eingebaute Programme bleiben unverändert (6)');
+      // Karte antippen → Level wählen (Dauer je Level)
+      await p.evaluate((id) => document.querySelector('.pov .pc:last-child').click(), id); await waitSh(p, /Mit welchem Level starten/);
+      t = await shText(p);
+      // A: 4 Übungen, Eigene Zwei hat zwei Seiten → 5 Abschnitte: 5·30 + 4·10 = 190 = 3:10, 1 Runde; F: 5·40 + 40 = 240 = 4:00, 1 Runde; P: 2·(5·30+40) + 60 = 440 = 7:20, 2 Runden
+      assert(/Mein Training/.test(t) && /Eigenes Training: 4 Übungen, dreimal pro Woche\./.test(t) && /Anfänger 3:10 Min · 1 Runde/.test(t) && /Fortgeschritten 4:00 Min · 1 Runde/.test(t) && /Profi 7:20 Min · 2 Runden/.test(t), 'Levelwahl: ' + t);
+      await clickIn(p, '#sh', /^Anfänger/); await sleep(300);
+      h = await p.evaluate((id) => ({ act: PR.id, own: PR.own, dh: document.documentElement.dataset.h, ac: getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(), ph4: getComputedStyle(document.documentElement).getPropertyValue('--ph4').trim(), text: document.getElementById('m').innerText.replace(/\s+/g, ' '), nd: ND, nt: NT, rest: [2, 4, 6, 7, 9, 30].map(isRest).join(), train: [1, 3, 5, 8, 29].map((d) => !isRest(d)).join() }), id);
+      assert(h.act === id && h.own && h.dh === '4' && h.ac === h.ph4 && h.nd === 30 && h.nt === 13 && h.rest === 'true,true,true,true,true,true' && h.train === 'true,true,true,true,true', 'aktiv: ' + JSON.stringify({ ...h, text: '' }));
+      assert(/Tag 1 von 30/.test(h.text) && /3:10 Min/.test(h.text) && /5 Übungen/.test(h.text) && /1 Runde/.test(h.text) && /Mein Training/.test(h.text), 'Startseite: ' + h.text.slice(0, 300));
+      assert(await p.evaluate(() => hist.length) === 0, 'noch kein Verlauf');
+      // Training: Reihenfolge, Pausen von 10 s, Gruppen
+      const run = await p.evaluate(async () => {
+        await startWorkout(1); const rows = [];
+        for (;;) { const g = S.segs[S.si]; rows.push((g.t === 'w' ? g.n : 'Pause') + ':' + g.d); if (S.si >= S.segs.length - 1) break; S.remain = 0; advance(true); }
+        S = null; clearInterval(timer); $('tr').classList.add('hide'); await kvDel('session'); return rows;
+      });
+      assert(run.join('|') === 'Eigene Eins:30|Pause:10|Unterarmstütz:30|Pause:10|Toter Käfer:30|Pause:10|Eigene Zwei links:30|Pause:10|Eigene Zwei rechts:30', 'Abschnitte: ' + run.join('|'));
+      // einmal wirklich trainieren (Zu leicht + Sauber steigert): Verlauf mit programId/sessionId, Gruppe 1 steigt
+      await trainAll(p); await feedback(p, [0, 0, 0]);
+      const af = await p.evaluate((id) => { const x = hist[hist.length - 1]; return { pid: x.programId, sid: x.sessionId, st: x.status, cnt: x.count, stage: st.stage, w: Object.fromEntries(Object.entries(st.ex).map(([k, v]) => [k, v.w])), day: x.day, ex: x.segments.filter((s) => s.exerciseId).map((s) => s.exerciseId).join() }; }, id);
+      assert(af.pid === id && af.sid === id && af.st === 'done' && af.cnt === 5 && af.day === 1 && af.stage === 1 && af.w['u-eins'] === 35 && af.w.plank === 35 && af.w['dead-bug'] === 30 && af.w['u-zwei'] === 30, 'nach dem Training: ' + JSON.stringify(af));
+      // Fortschritt überlebt den Neustart; Karte zeigt ihn
+      await p.reload({ waitUntil: 'load' }); await waitApp(p);
+      h = await p.evaluate((id) => { const k = document.querySelector('.pov .pc.on'); return { act: PR.id, stage: st.stage, sub: k.querySelector('span').textContent, em: k.querySelector('em').textContent }; }, id);
+      assert(h.act === id && h.stage === 1 && /^1 von 13 · Stufe 1$/.test(h.sub) && h.em === 'Mein Training', 'nach Neustart: ' + JSON.stringify(h));
+      // Rhythmus gesperrt, weil schon trainiert wurde; Name, Übungen, Pause bleiben änderbar
+      await p.evaluate((id) => { go('set'); trForm(id); }, id); await waitSh(p, /Training bearbeiten/);
+      const lk = await p.evaluate(() => ({ dis: [...document.querySelectorAll('#sh .topt')].map((x) => x.disabled).join(), txt: document.getElementById('sh').innerText.replace(/\s+/g, ' '), v: document.getElementById('tn').value, ex: TF.ex.join() }));
+      assert(lk.dis === 'true,false,true' && /Der Rhythmus lässt sich nicht mehr ändern/.test(lk.txt) && lk.v === 'Mein Training' && lk.ex === 'u-eins,plank,dead-bug,u-zwei', 'Sperre: ' + JSON.stringify(lk));
+      await p.evaluate(() => trSet('rhythm', '2')); assert(await p.evaluate(() => TF.rhythm) === '3', 'gesperrter Rhythmus ändert sich nicht');
+      // Bearbeiten: Namen mit anderem Training prüfen, dann umbenennen, Toter Käfer raus, Kniebeuge rein, Pause 20
+      await p.evaluate(() => { custom.programs.push({ id: 'u-zweites', name: 'Anderes Training', ex: ['squats', 'plank', 'u-eins'], pause: 20, rhythm: '2', hue: 2, icon: 'core', at: 1 }); syncCustom(); render(); });
+      await setVal(p, '#tn', 'anderes training'); e = await save(); assert(/gibt es schon/.test(e), 'Name wie ein anderes eigenes Training: ' + e);
+      await setVal(p, '#tn', 'Mein Training 2'); await p.evaluate(() => { TF.ex = TF.ex.filter((x) => x !== 'dead-bug').concat(['squats']); trRender(); }); await clickIn(p, '#sh', /^20 s$/);
+      assert(await save() === '', 'Bearbeiten gespeichert');
+      const ed = await p.evaluate((id) => ({ n: custom.programs.length, same: PRI[id] === PR, name: PR.name, ex: SEI[id].items.map((i) => i.ex).join(), pause: SEI[id].items[0].pause, stage: st.stage, w: Object.fromEntries(Object.entries(st.ex).map(([k, v]) => [k, v.w])), at: typeof custom.programs.find((c) => c.id === id).at, keys: Object.keys(st.ex).sort().join() }), id);
+      assert(ed.n === 2 && ed.same && ed.name === 'Mein Training 2' && ed.ex === 'u-eins,plank,u-zwei,squats' && ed.pause === 20 && ed.stage === 1 && ed.w['u-eins'] === 35 && ed.w.plank === 35 && ed.w.squats === 30 && ed.keys === 'plank,squats,u-eins,u-zwei' && ed.at === 'number', 'nach dem Bearbeiten: ' + JSON.stringify(ed));
+      // verwendete eigene Übung kann nicht gelöscht werden
+      const before = a.ctl.msgs.length;
+      await p.evaluate(() => exDel('u-eins')); await sleep(200);
+      const blocked = await p.evaluate(() => ({ still: custom.exercises.some((x) => x.id === 'u-eins'), arch: custom.archived.length }));
+      assert(blocked.still && blocked.arch === 0 && a.ctl.msgs.length === before + 1 && /„Eigene Eins“ steckt noch in den Trainings „Mein Training 2“, „Anderes Training“\. Bitte die Übung erst dort entfernen\./.test(a.ctl.msgs.at(-1)), 'Sperre beim Löschen: ' + JSON.stringify(blocked) + ' / ' + a.ctl.msgs.at(-1));
+      // Leiter: Länge unabhängig hergeleitet. Gleichförmige Übungen (Obergrenze 45, schwerere Variante): je Gruppe 2 Schritte bis 40 s, 1 Runde, 3 Schritte bis 45 s, 1 schwerere Variante, 3 Schritte bis 45 s.
+      //   A = 9·G+1, F = 7·G+1, P = 3·G; ohne schwerere Variante: A = 5·G+1, F = 3·G+1, P = 3·G. G = Anzahl der Gruppen (je höchstens 3 Übungen).
+      const lad = await p.evaluate(() => {
+        const ex = []; for (let i = 0; i < 6; i++) ex.push({ id: 'u-h' + i, name: 'Hart ' + i, tip: 'x'.repeat(50), cap: 45, harder: 'schwerer' }, { id: 'u-n' + i, name: 'Nett ' + i, tip: 'x'.repeat(50), cap: 45 });
+        custom.exercises = custom.exercises.concat(ex); syncCustom();
+        const mk = (id, ids) => { const o = ownProg({ id, name: id, ex: ids, pause: 20, rhythm: '2' }); PRI[id] = o.pr; SEI[id] = o.se; return o.pr; };
+        const climb = (pr, lv) => { PR = pr; st = progress[pr.id] = newState(pr, lv); let n = 0; for (; n < 200; n++) { const before = JSON.stringify(st); applyProg({ r: 0, t: 0 }); if (JSON.stringify(st) === before) break; } return n; };
+        const out = {};
+        for (const [k, ids] of Object.entries({ h3: ['u-h0', 'u-h1', 'u-h2'], h6: ['u-h0', 'u-h1', 'u-h2', 'u-h3', 'u-h4', 'u-h5'], n3: ['u-n0', 'u-n1', 'u-n2'], n4: ['u-n0', 'u-n1', 'u-n2', 'u-n3'] })) {
+          const pr = mk('u-l-' + k, ids); out[k] = { G: pr.groups.length, sizes: pr.groups.map((g) => g.length).join(), A: climb(pr, 'A'), F: climb(pr, 'F'), P: climb(pr, 'P') };
+        }
+        return out;
+      });
+      const want = (G, hard) => hard ? { A: 9 * G + 1, F: 7 * G + 1, P: 3 * G } : { A: 5 * G + 1, F: 3 * G + 1, P: 3 * G };
+      for (const [k, hard, G] of [['h3', 1, 1], ['h6', 1, 2], ['n3', 0, 1], ['n4', 0, 2]]) { const w = want(G, hard), l = lad[k]; assert(l.G === G && l.A === w.A && l.F === w.F && l.P === w.P, `Leiter ${k}: ${JSON.stringify(l)} statt ${JSON.stringify(w)}`); }
+      assert(lad.h6.sizes === '3,3' && lad.n4.sizes === '2,2', 'Gruppen gleichmäßig: ' + lad.h6.sizes + ' / ' + lad.n4.sizes);
+      // Abstieg: von der obersten Stufe bis Stufe 0, jede Stufe genau um 1 niedriger, Zustand bleibt gültig (Dauer zwischen Untergrenze und Obergrenze, Variante und Runden im Rahmen); die Dauer fällt beim Abstieg nie unter die Untergrenze
+      const dn = await p.evaluate(() => { const out = {}; for (const k of ['h3', 'h6', 'n4']) { const pr = PRI['u-l-' + k]; for (const lv of ['A', 'F', 'P']) { PR = pr; st = progress[pr.id] = newState(pr, lv); let n = 0; while (n < 100) { const b = JSON.stringify(st); applyProg({ r: 0, t: 0 }); if (JSON.stringify(st) === b) break; n++; } const top = st.stage; let ok = true, m = 0; while (st.stage > 0 && m < 100) { const s0 = st.stage; applyProg({ r: 2, t: 0 }); m++; ok = ok && st.stage === s0 - 1 && st.r >= 1 && st.r <= pr.rounds && Object.entries(st.ex).every(([id, v]) => v.w >= pr.min && v.w <= EXI[id].cap && v.s >= 0 && v.s <= EXI[id].variants.length - 1) && JSON.stringify(normState(pr, st)) === JSON.stringify(st); } out[k + lv] = { top, down: m, ok }; } } return out; });
+      for (const [k, v] of Object.entries(dn)) assert(v.down === v.top && v.ok, `Abstieg (${k}): ` + JSON.stringify(v));
+      // Invarianten wie B18 für abgeleitete Programme, viele Größen und alle Rhythmen
+      const inv = await p.evaluate(() => {
+        const bad = [], chk = (c, m) => { if (!c) bad.push(m); }, ids = ['u-eins', 'u-zwei', 'u-h0', 'u-n0'].concat(EXERCISES.map((x) => x.id));
+        for (const n of [1, 2, 3, 4, 5, 7, 10, 13, 20]) for (const r of RHY) {
+          const sel = ids.slice(0, n), o = ownProg({ id: 'u-inv', name: 'Inv', ex: sel, pause: 10, rhythm: r.id }); PRI['u-inv'] = o.pr; SEI['u-inv'] = o.se; const pr = o.pr, tag = `n${n}/r${r.id}`;
+          const used = progExIds(pr), grp = pr.groups.flat(), uniq = (x) => new Set(x).size === x.length;
+          chk(pr.days.length === 30 && pr.days.filter((d) => d.session).length === r.n && pr.days.every((d) => (d.rest === true) !== !!d.session), tag + ': Tage');
+          chk(uniq(grp) && grp.length === used.length && used.every((x) => grp.includes(x)) && pr.groups.every((g) => g.length >= 1 && g.length <= 3), tag + ': Gruppen');
+          chk(pr.min > 0 && pr.step > 0 && pr.base >= pr.min && (pr.base - pr.min) % pr.step === 0 && pr.r2at > pr.base && (pr.r2at - pr.base) % pr.step === 0 && pr.rounds === 2 && pr.roundPause > 0, tag + ': Dauer/Runden');
+          chk(['A', 'F', 'P'].every((lv) => { const L = pr.levels[lv]; return L && L.r >= 1 && L.r <= pr.rounds && L.w >= pr.min && (L.w - pr.min) % pr.step === 0 && L.s >= 0; }), tag + ': Level');
+          for (const id of used) { const e = EXI[id]; chk((e.cap - pr.min) % pr.step === 0 && e.cap - 2 * pr.step >= pr.min && e.cap >= pr.r2at, tag + '/' + id + ': Obergrenze'); }
+          for (const lv of ['A', 'F', 'P']) { const s = newState(pr, lv); chk(JSON.stringify(Object.keys(s.ex).sort()) === JSON.stringify(used.slice().sort()) && JSON.stringify(normState(pr, s)) === JSON.stringify(s), tag + ': Startzustand ' + lv); chk(Object.entries(s.ex).every(([id, v]) => v.s <= EXI[id].variants.length - 1), tag + ': Variante ' + lv); }
+          for (const g of [null, 5, 'x', [], {}, { ex: 7 }, { level: 'Z', stage: -4, ptr: 99, ex: { plank: { s: 99, w: 'a' }, 'u-eins': { s: 9, w: 500 } } }]) { try { const s = normState(pr, g); chk(s.ptr < pr.groups.length && Object.values(s.ex).every((v, i) => v.w <= EXI[Object.keys(s.ex)[i]].cap), tag + ': normState ' + JSON.stringify(g)); } catch (e) { bad.push(tag + ': normState wirft ' + e.message); } }
+        }
+        delete PRI['u-inv']; delete SEI['u-inv']; return bad;
+      });
+      assert(inv.length === 0, 'Invarianten: ' + inv.slice(0, 5).join(' | '));
+      // aufräumen: die Leiterprogramme gehören nicht in den Speicher
+      await p.evaluate(() => { custom.exercises = custom.exercises.filter((x) => !/^u-[hn]\d$/.test(x.id)); Object.keys(progress).filter((k) => /^u-l-/.test(k)).forEach((k) => delete progress[k]); syncCustom(); useProgram(custom.programs[0].id); });
+      // Export → zweites Gerät: Vorschau zeigt den Namen, Programm und Fortschritt kommen mit
+      const id2 = await p.evaluate(() => { custom.programs = custom.programs.filter((x) => x.id !== 'u-zweites'); syncCustom(); return PR.id; });
+      assert(id2 === id, 'aktives Training bleibt');
+      const exp = await p.evaluate(() => JSON.stringify(exportData()));
+      const imp = await b.page.evaluate(async (s) => { const r = parseImport(JSON.parse(s)); if (!r.ok) return r.error; const names = r.info.progs.map((x) => x.name).join(); await replaceAll(r.data, null); return { names, act: PR.id, n: OWNP.length, stage: st.stage, own: PR.own, name: PR.name, h: document.documentElement.dataset.h }; }, exp);
+      assert(/Mein Training 2/.test(imp.names) && imp.act === id && imp.n === 1 && imp.stage === 1 && imp.own && imp.name === 'Mein Training 2' && imp.h === '4', 'Import: ' + JSON.stringify(imp));
+      await b.page.reload({ waitUntil: 'load' }); await waitApp(b.page);
+      const bb = await b.page.evaluate(() => ({ act: PR.id, n: document.querySelectorAll('.pov .pc').length, h: document.documentElement.dataset.h, text: document.getElementById('m').innerText.replace(/\s+/g, ' ') }));
+      assert(bb.act === id && bb.n === 7 && bb.h === '4' && /Mein Training 2 1 von 13 · Stufe 1/.test(bb.text), 'zweites Gerät nach Neustart: ' + JSON.stringify(bb));
+      // Gefährliche und kaputte Einträge aus einer Importdatei fallen heraus
+      const evil = await b.page.evaluate(() => { const e = JSON.parse(JSON.stringify(exportData())); e.custom.programs.push({ id: "u-x');alert(1)//", name: 'Böse', ex: ['plank'] }, { id: 'u-leer', name: 'Leer', ex: ['gibt-es-nicht'] }, { id: 'u-ohne', ex: ['plank'] }); const r = parseImport(e); if (!r.ok) return r.error; const keep = r.data.custom.programs.map((x) => x.id); const probe = ['u-leer', 'u-ohne'].map((i) => ownProg(r.data.custom.programs.find((x) => x.id === i))); return { keep: keep.join(), probe: probe.map((x) => x === null).join() }; });
+      assert(evil.keep === id + ',u-leer,u-ohne', 'strenge IDs: ' + JSON.stringify(evil));
+      assert(evil.probe === 'true,true', 'Training ohne Übungen oder ohne Namen wird nicht abgeleitet: ' + JSON.stringify(evil));
+      // Löschen: Rückfrage, Karte weg, Fortschritt weg, Verlauf bleibt, Name bleibt auflösbar; aktives Programm fällt auf Fit30 zurück
+      await p.evaluate(() => { go('set'); trList(); }); await waitSh(p, /Mein Training 2/);
+      const nMsg = a.ctl.msgs.length; await clickIn(p, '#sh', /Löschen/); await waitSh(p, /Noch kein eigenes Training angelegt/);
+      assert(/„Mein Training 2“ löschen\? Der Fortschritt in diesem Training geht verloren, bisherige Einträge im Verlauf bleiben erhalten\./.test(a.ctl.msgs[nMsg]), 'Rückfrage: ' + a.ctl.msgs[nMsg]);
+      let gone = await p.evaluate((id) => { go('home'); return ({ act: PR.id, cards: document.querySelectorAll('.pov .pc').length, prog: id in progress, hist: hist.filter((x) => x.programId === id).length, name: progName(id), gone: !!PRI[id].gone, raw: custom.programs.map((c) => c.id + (c.gone ? ':gone' : '')).join(), dh: document.documentElement.dataset.h === undefined }); }, id);
+      assert(gone.act === 'fit30' && gone.cards === 6 && !gone.prog && gone.hist === 1 && gone.name === 'Mein Training 2' && gone.gone && gone.raw === id + ':gone' && gone.dh, 'nach dem Löschen: ' + JSON.stringify(gone));
+      assert(await p.evaluate(async () => (await kvGet('active')) === 'fit30'), 'aktives Programm ist gespeichert');
+      await p.reload({ waitUntil: 'load' }); await waitApp(p);
+      gone = await p.evaluate((id) => ({ act: PR.id, cards: document.querySelectorAll('.pov .pc').length, own: OWNP.length, name: progName(id), inExport: exportData().custom.programs.length }), id);
+      assert(gone.act === 'fit30' && gone.cards === 6 && gone.own === 0 && gone.name === 'Mein Training 2' && gone.inExport === 1, 'nach Neustart: ' + JSON.stringify(gone));
+      await p.evaluate((id) => useProgram(id), id); assert(await p.evaluate(() => PR.id) === 'fit30', 'ein gelöschtes Training lässt sich nicht aktivieren');
+      // jetzt ist „Eigene Eins“ frei: löschen geht (nur noch „Anderes Training“ war weg → keine Verwendung)
+      await p.evaluate(() => exDel('u-eins')); await sleep(200);
+      const del = await p.evaluate(() => ({ a: custom.archived.some((x) => x.id === 'u-eins'), still: custom.exercises.some((x) => x.id === 'u-eins') }));
+      assert(del.a && !del.still, 'nicht mehr verwendet: löschbar: ' + JSON.stringify(del));
+      // Layout: Formular und Auswahl auf kleinem und großem Handy
+      for (const [w, hgt] of [[375, 667], [390, 844]]) {
+        await p.setViewport({ width: w, height: hgt, deviceScaleFactor: 1 });
+        const L = await p.evaluate(async () => {
+          custom.exercises.push({ id: 'u-lang', name: 'Sehr lange Übung mit 32 Zeichen!!', tip: 'Wort '.repeat(30).trim(), cap: 45 }); syncCustom();
+          trForm(); TF.name = 'Ein Trainingsname mit 32 Zeichen!!!'.slice(0, 32); TF.ex = ['u-lang', 'u-zwei', 'plank', 'squats', 'dead-bug', 'bird-dog', 'side-plank', 'wall-sit']; trRender();
+          const sh = document.getElementById('sh'), small = (sel) => [...sh.querySelectorAll(sel)].filter((x) => { const r = x.getBoundingClientRect(); return r.height < 43.5 || r.width < 43.5; }).length;
+          const res = { w: innerWidth, h: innerHeight, sw: sh.scrollWidth, cw: sh.clientWidth, smallForm: small('.trr button') + small('.tpk button') + small('.topt') + small('.seg button'), docX: document.documentElement.scrollWidth > innerWidth, rows: sh.querySelectorAll('.trr').length };
+          trPick(); sh.scrollTop = 0; const bar0 = document.querySelector('.tbar button').getBoundingClientRect();
+          Object.assign(res, { smallPick: small('.tpick'), pickX: sh.scrollWidth > sh.clientWidth, barBottom: Math.round(bar0.bottom), barVisible: bar0.bottom <= innerHeight && bar0.top >= 0 });
+          custom.exercises = custom.exercises.filter((x) => x.id !== 'u-lang'); syncCustom(); closeSh(); return res;
+        });
+        assert(L.sw <= L.cw && !L.docX && L.smallForm === 0 && L.rows === 8 && L.smallPick === 0 && !L.pickX && L.barVisible, `Layout ${w}×${hgt}: ` + JSON.stringify(L));
+      }
+      assert(a.problems.length === 0 && b.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.concat(b.problems).join(' | '));
+      return 'anlegen, prüfen, wählen, ordnen, Karte, Start, Training, Leiter, Rhythmus-Sperre, bearbeiten, Sperre beim Löschen, löschen, Export/Import, Layout';
+    } finally { await a.ctx.close(); await b.ctx.close(); }
+  });
+
 }
 
 if (browser) await browser.close();
