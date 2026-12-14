@@ -4,7 +4,7 @@ Installierbare Web-App (PWA) für ein 30-Tage-Ganzkörpertraining ohne Geräte. 
 
 Live: https://toast-kuchen.github.io/Fit30/ (GitHub Pages aus `main`; öffentliches Repo – keine Geheimnisse committen)
 
-Version 1.12.0 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fit30-v25`.
+Version 1.13.0 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fit30-v26`.
 
 ## Was die App kann
 
@@ -17,6 +17,7 @@ Version 1.12.0 (`VERSION` in `index.html`, sichtbar unter „Mehr“), Cache `fi
 - Die Dauer im Verlauf ist die aktive Zeit (ohne Unterbrechungen).
 - Kalender: Die Tagesansicht zeigt bei absolvierten Tagen die damals trainierte Belastung (Übung, Variante, Dauer, Runden, ausgelassene Übungen), bei kommenden Tagen den Plan mit dem heutigen Stand. Verlauf mit Kennzahlen, Export und Import der Daten als JSON (Format 4; der Import zeigt vorher eine Vorschau, ersetzt alles oder nichts und sichert den Stand davor, der sich unter „Mehr“ wiederherstellen lässt), Hell/Dunkel.
 - Eine unterbrochene Einheit lässt sich fortsetzen.
+- **Eigene Übungen** (seit 1.13.0, „Mehr → Eigene Inhalte“): Name, Pflicht-Kurzbeschreibung (40 bis 220 Zeichen), Obergrenze der Dauer (45 oder 60 s), optional eine schwerere Variante und „zwei Seiten“ (links und rechts). Sie haben keine Animation; im Training steht die Beschreibung auf der Karte, auf der Startseite ein Hantel-Symbol. Löschen archiviert (der Verlauf bleibt lesbar). Verwendbar werden sie erst in den eigenen Trainings (nächster Schritt).
 
 ## Installieren (iPhone)
 
@@ -35,7 +36,7 @@ Safari → Teilen → „Zum Home-Bildschirm“. Die installierte App hat einen 
 
 ## Daten
 
-IndexedDB, Datenbank `fit30` (Version 3): Store `kv` (`progress` = Fortschritt je Programm mit Runden `r`, `snd`, `theme`, `session` = laufende Einheit, `active` = aktives Programm, `custom` = eigene Inhalte (seit 1.12.0, noch leer), `preimport` = Stand vor dem letzten Import, `legacy1` und `legacy2` = Sicherheitskopien der Stände vor Version 2 und vor Version 3) und Store `hist` (Einheiten mit Programm-, Einheits- und Übungs-IDs und Rundenzahl `rounds`). Pro Gerät, Browser und Adresse; keine Synchronisation. Beim ersten Start der neuen Version werden ältere Daten automatisch übernommen (Version 3 benennt die Übungen im Verlauf um und rückt die Variantenstufen nach unten, weil die erleichterten Varianten entfallen); schlägt das fehl, bleibt die alte Datenbank unverändert und die App zeigt einen Hinweis. Eine ältere App-Version kann eine Datenbank der Version 3 nicht mehr öffnen; vorher unter „Mehr“ exportieren.
+IndexedDB, Datenbank `fit30` (Version 3): Store `kv` (`progress` = Fortschritt je Programm mit Runden `r`, `snd`, `theme`, `session` = laufende Einheit, `active` = aktives Programm, `custom` = eigene Inhalte (seit 1.12.0; seit 1.13.0 mit eigenen Übungen und archivierten), `preimport` = Stand vor dem letzten Import, `legacy1` und `legacy2` = Sicherheitskopien der Stände vor Version 2 und vor Version 3) und Store `hist` (Einheiten mit Programm-, Einheits- und Übungs-IDs und Rundenzahl `rounds`). Pro Gerät, Browser und Adresse; keine Synchronisation. Beim ersten Start der neuen Version werden ältere Daten automatisch übernommen (Version 3 benennt die Übungen im Verlauf um und rückt die Variantenstufen nach unten, weil die erleichterten Varianten entfallen); schlägt das fehl, bleibt die alte Datenbank unverändert und die App zeigt einen Hinweis. Eine ältere App-Version kann eine Datenbank der Version 3 nicht mehr öffnen; vorher unter „Mehr“ exportieren.
 
 Inhalte (Übungen, Einheiten, Programme) stehen als Datensätze im Kopf von `index.html`: eine Übung hat ID, Name, Typ, Varianten, Obergrenze und zwei Posen; eine Einheit ist eine Liste von Übungen mit Pausen; ein Programm ordnet jedem Tag Ruhe oder eine Einheit zu und legt die Progressionsgruppen, die Dauer (`min`, `base`, `step`), die Runden (`rounds`, `roundPause`, `r2at`) und die Startpunkte der drei Level fest. Programme: `fit30` und `bauch-rumpf`; jedes hat Beschreibung, Hinweis und eigene Startpunkte der Level. Seit 1.4.0 ist kein neuer Datenbankstand nötig: `active` und der Fortschritt weiterer Programme sind neue Schlüssel, bestehende Werte ändern sich nicht.
 
@@ -52,7 +53,7 @@ npm ci
 CHROME_PATH=/usr/bin/google-chrome npm test
 ```
 
-49 Tests (6 statische, 43 im echten Chrome): Syntax, Manifest und Icons, Dateiliste des Service Workers, Versionsnummer, Dateiumfang, Start ohne Fehler, Installation des Service Workers, Offline-Start, 50-%-Regel, aktive Dauer, Progression (auch am Maximum, mit Runden und Abstieg), Einheit mit zwei Runden, Tagesansicht, deutsche Namen, Ruhetag-Logik (Monats-/Jahreswechsel, Sommerzeit), Startseite, Rückfrage bei unterbrochenem Training, abgebrochene Datenbank-Transaktion, Migration von Datenbank-Version 1 und 2 (echter Altbestand aus `tests/fixtures/v1-daten.json` und `v2-daten.json`, Sonderfälle, fehlgeschlagene Migration), Stimmigkeit des Datenmodells, Neustart, Level-Wechsel, Töne (Start, Ende, Trainingsende), Bauch & Rumpf (Aufbau, Dauer, Leiter), Programmauswahl und Programmwechsel (getrennter Fortschritt, ein Training pro Kalendertag), Programmübersicht auf der Startseite, Kurzbeschreibung jeder Übung im Training, HIT Ganzkörper (Aufbau, feste Dauer, Leiter, Gesundheitshinweis), Export und Import (Prüfung und Reparatur der Datei, Vorschau, alles oder nichts, Sicherung und Wiederherstellen). Der Test-Webserver ahmt GitHub Pages nach (Unterpfad `/Fit30/`, Groß-/Kleinschreibung, `max-age=600`). Einzelne Tests: `FIT30_TEST_ONLY=S03,B02 npm test`.
+50 Tests (6 statische, 44 im echten Chrome): Syntax, Manifest und Icons, Dateiliste des Service Workers, Versionsnummer, Dateiumfang, Start ohne Fehler, Installation des Service Workers, Offline-Start, 50-%-Regel, aktive Dauer, Progression (auch am Maximum, mit Runden und Abstieg), Einheit mit zwei Runden, Tagesansicht, deutsche Namen, Ruhetag-Logik (Monats-/Jahreswechsel, Sommerzeit), Startseite, Rückfrage bei unterbrochenem Training, abgebrochene Datenbank-Transaktion, Migration von Datenbank-Version 1 und 2 (echter Altbestand aus `tests/fixtures/v1-daten.json` und `v2-daten.json`, Sonderfälle, fehlgeschlagene Migration), Stimmigkeit des Datenmodells, Neustart, Level-Wechsel, Töne (Start, Ende, Trainingsende), Bauch & Rumpf (Aufbau, Dauer, Leiter), Programmauswahl und Programmwechsel (getrennter Fortschritt, ein Training pro Kalendertag), Programmübersicht auf der Startseite, Kurzbeschreibung jeder Übung im Training, HIT Ganzkörper (Aufbau, feste Dauer, Leiter, Gesundheitshinweis), Export und Import (Prüfung und Reparatur der Datei, Vorschau, alles oder nichts, Sicherung und Wiederherstellen), eigene Übungen (Prüfung, Bearbeiten, Archivieren, Anzeige ohne Animation, Layout auf 375 und 390 px, strenge IDs). Der Test-Webserver ahmt GitHub Pages nach (Unterpfad `/Fit30/`, Groß-/Kleinschreibung, `max-age=600`). Einzelne Tests: `FIT30_TEST_ONLY=S03,B02 npm test`.
 
 ## Nicht geprüft
 
