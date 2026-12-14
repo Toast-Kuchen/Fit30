@@ -1761,6 +1761,112 @@ if (browser) {
     } finally { await a.ctx.close(); await b.ctx.close(); fs.rmSync(dir, { recursive: true, force: true }); }
   });
 
+  await test('B44', 'Eigene Übungen: anlegen mit Prüfung, bearbeiten, löschen (archiviert), im Training Beschreibung statt Animation, Export und Import; strenge IDs', async () => {
+    const a = await freshApp(), b = await freshApp();
+    try {
+      const p = a.page;
+      const clickIn = (pg, sel, re) => pg.evaluate((s, r) => { const x = [...document.querySelectorAll(s + ' button')].find((e) => new RegExp(r).test(e.textContent)); if (!x) return false; x.click(); return true; }, sel, re.source);
+      const shText = (pg) => pg.evaluate(() => document.getElementById('sh').innerText.replace(/\s+/g, ' '));
+      const waitSh = (pg, re) => pg.waitForFunction((s) => !document.getElementById('sheet').classList.contains('hide') && new RegExp(s).test(document.getElementById('sh').innerText), { timeout: 8000 }, re.source);
+      const setVal = (pg, sel, v) => pg.evaluate((s, v) => { const e = document.querySelector(s); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); }, sel, v);
+      const save = async () => { await clickIn(p, '#sh', /^Speichern$/); await sleep(250); return p.evaluate(() => document.getElementById('xe') ? document.getElementById('xe').textContent : ''); };
+      // Mehr: Eintrag ohne eigene Übungen
+      let t = await p.evaluate(() => { go('set'); return document.getElementById('m').innerText.replace(/\s+/g, ' '); });
+      assert(/Eigene Inhalte Eigene Übungen Noch keine Verwalten/.test(t), 'Mehr ohne eigene Übungen: ' + t.slice(0, 300));
+      await clickIn(p, '#m', /Verwalten/); await waitSh(p, /Noch keine eigene Übung angelegt/);
+      assert(/keine Animation/.test(await shText(p)), 'Hinweis auf fehlende Animation');
+      await clickIn(p, '#sh', /Neue Übung/); await waitSh(p, /Kurzbeschreibung/);
+      assert(/0 \/ 220 · mindestens 40/.test(await shText(p)), 'Zähler: ' + await shText(p));
+      // Prüfungen
+      let e = await save(); assert(/mindestens 2 Zeichen/.test(e), 'leerer Name: ' + e);
+      await setVal(p, '#xn', 'kniebeuge'); e = await save(); assert(/gibt es schon/.test(e), 'Name doppelt (Groß-/Kleinschreibung egal): ' + e);
+      await setVal(p, '#xn', 'Seitstütz links'); e = await save(); assert(/gibt es schon/.test(e), 'Name wie ein Seitenname: ' + e);
+      await p.click('#xs'); await setVal(p, '#xn', 'kniebeuge'); e = await save(); assert(/gibt es schon/.test(e), 'Grundname zählt auch bei zwei Seiten: ' + e);
+      await setVal(p, '#xn', 'Seitstütz'); e = await save(); assert(/gibt es schon/.test(e), 'Grundname wie eine eingebaute Übung mit Seiten: ' + e);
+      await p.click('#xs');
+      await setVal(p, '#xn', ''); await p.click('#xn'); await p.type('#xn', 'Liegestütz am Stuhl');
+      await setVal(p, '#xt', 'zu kurz'); assert(/7 \/ 220 · mindestens 40/.test(await p.evaluate(() => document.getElementById('xk').textContent)), 'Zähler zählt mit');
+      e = await save(); assert(/zu kurz: mindestens 40/.test(e), 'Beschreibung zu kurz: ' + e);
+      await p.click('#xt'); await setVal(p, '#xt', '');
+      const TIP = 'Hände an die Sitzkante eines festen Stuhls, Körper gerade. Die Brust zur Kante senken, die Ellbogen schräg nach hinten, dann wieder hochdrücken.';
+      await p.type('#xt', TIP);
+      await setVal(p, '#xh', 'ab'); e = await save(); assert(/mindestens 3 Zeichen/.test(e), 'Variante zu kurz: ' + e);
+      assert(await p.evaluate(() => custom.exercises.length) === 0, 'bei Fehlern wird nichts gespeichert');
+      await setVal(p, '#xh', '  mit   erhöhten Füßen '); e = await save(); assert(e === '', 'gültig gespeichert: ' + e);
+      await waitSh(p, /Eigene Übungen/);
+      t = await shText(p); assert(/Liegestütz am Stuhl bis 45 s · schwerer: mit erhöhten Füßen/.test(t) && /Bearbeiten/.test(t), 'Liste: ' + t);
+      const id = await p.evaluate(() => custom.exercises[0].id);
+      assert(/^u-[a-z0-9]+$/.test(id), 'ID mit Präfix u-: ' + id);
+      let x = await p.evaluate((id) => { const e = EXI[id]; return { name: e.name, variants: e.variants, cap: e.cap, own: e.own, pose: e.pose, sides: e.sides, tip: e.tip, type: e.type, inList: OWN.length, inBuiltIn: EXERCISES.some((y) => y.id === id) }; }, id);
+      assert(x.name === 'Liegestütz am Stuhl' && x.variants.join('|') === 'Liegestütz am Stuhl|Liegestütz am Stuhl, mit erhöhten Füßen' && x.cap === 45 && x.own === true && x.pose === undefined && x.sides === undefined && x.tip === TIP && x.type === 'zeit' && x.inList === 1 && !x.inBuiltIn, 'Datensatz: ' + JSON.stringify(x));
+      t = await p.evaluate(() => document.getElementById('m').innerText.replace(/\s+/g, ' ')); assert(/Eigene Übungen 1 Übung Verwalten/.test(t), 'Mehr zählt mit: ' + t.slice(0, 300));
+      // Neustart: bleibt erhalten
+      await p.reload({ waitUntil: 'load' }); await waitApp(p);
+      x = await p.evaluate((id) => ({ has: !!EXI[id], n: OWN.length, c: custom.exercises.length }), id); assert(x.has && x.n === 1 && x.c === 1, 'nach Neustart: ' + JSON.stringify(x));
+      // Bearbeiten: umbenennen, zwei Seiten, 60 s; ID bleibt
+      await p.evaluate(() => { go('set'); exList(); }); await waitSh(p, /Bearbeiten/);
+      await clickIn(p, '#sh', /Bearbeiten/); await waitSh(p, /Übung bearbeiten/);
+      assert(await p.evaluate(() => document.getElementById('xn').value) === 'Liegestütz am Stuhl' && await p.evaluate(() => document.getElementById('xt').value) === TIP, 'Formular vorbelegt');
+      assert(await save() === '' , 'unverändert speichern geht (kein Namenskonflikt mit sich selbst)');
+      await p.evaluate((id) => exForm(id), id); await waitSh(p, /Übung bearbeiten/);
+      await setVal(p, '#xn', 'Stuhl-Liegestütz'); await p.click('#xs'); await p.click('#xc60');
+      assert(await save() === '', 'Bearbeiten gespeichert');
+      x = await p.evaluate((id) => ({ e: EXI[id], n: custom.exercises.length, id: custom.exercises[0].id, at: typeof custom.exercises[0].at }), id);
+      assert(x.n === 1 && x.id === id && x.at === 'number' && x.e.name === 'Stuhl-Liegestütz' && x.e.cap === 60 && x.e.sides.map((s) => s.name).join() === 'Stuhl-Liegestütz links,Stuhl-Liegestütz rechts' && x.e.variants[1] === 'Stuhl-Liegestütz, mit erhöhten Füßen', 'nach dem Bearbeiten: ' + JSON.stringify(x));
+      // Training: Beschreibung statt Animation; Startseite: Ersatzsymbol
+      const run = await p.evaluate(async (id) => {
+        custom.exercises.push({ id: 'u-lang', name: 'Sehr lange Übung mit 32 Zeichen!!', tip: 'Wort '.repeat(44).trim(), cap: 45 }); syncCustom();
+        const ses = { id: 'u-ts', name: 'T', items: [{ ex: id, pause: 5 }, { ex: 'squats', pause: 5 }, { ex: 'u-lang', pause: 5 }] };
+        SESSIONS.push(ses); SEI[ses.id] = ses;
+        const pr = { ...PRI.fit30, id: 'u-tp', name: 'Testprogramm', days: [{ session: 'u-ts' }, { session: 'u-ts' }], groups: [[id], ['squats'], ['u-lang']] };
+        PROGRAMS.push(pr); PRI[pr.id] = pr; progress[pr.id] = newState(pr, 'A'); useProgram(pr.id); go('home'); render();
+        const tiles = [...document.querySelectorAll('.tiles .xt')].map((e) => !!e.querySelector('svg') && /M6\.5 6\.5/.test(e.innerHTML) ? 'hantel' : e.querySelector('svg') ? 'figur' : e.textContent);
+        await startWorkout(1);
+        const rows = [], H = (el) => document.getElementById(el).classList.contains('hide');
+        for (;;) { draw(); const g = S.segs[S.si], nx = nextW(S.segs, S.si), ex = (g.t === 'w' ? g : nx).ex;
+          rows.push({ t: g.t, n: g.n, ex, hasPose: !!EXI[ex].pose, animHidden: H('anim'), txtHidden: H('animTxt'), txt: document.getElementById('animTxt').innerText.replace(/\s+/g, ' '), tp: document.getElementById('tp').textContent, aniNull: aniP === null });
+          if (S.si >= S.segs.length - 1) break; S.remain = 0; advance(true); }
+        S = null; clearInterval(timer); $('tr').classList.add('hide'); await kvDel('session');
+        return { tiles, rows };
+      }, id);
+      assert(run.tiles.slice(0, 3).join() === 'hantel,hantel,figur', 'Startseite: Kacheln ' + JSON.stringify(run.tiles));
+      assert(run.rows.length === 7 && run.rows.some((r) => r.ex === 'squats') && run.rows.every((r) => r.hasPose ? !r.animHidden && r.txtHidden && !r.aniNull && r.tp.length > 30 : r.animHidden && !r.txtHidden && r.aniNull && r.tp === '' && r.txt.length > 20), 'Anzeige je Abschnitt: ' + JSON.stringify(run.rows.slice(0, 4)));
+      assert(run.rows[0].n === 'Stuhl-Liegestütz links' && run.rows[0].txt.includes(TIP) && run.rows[1].t === 'r', 'erster Abschnitt zeigt die eigene Beschreibung: ' + JSON.stringify(run.rows[0]));
+      // Pause vor einer eigenen Übung zeigt ihre Beschreibung, Pause vor einer eingebauten die Figur
+      const rest = run.rows.filter((r) => r.t === 'r'); assert(rest.some((r) => !r.hasPose) && rest.some((r) => r.hasPose), 'Pausen folgen der nächsten Übung');
+      // Layout im Training mit langem Namen und langer Beschreibung (kleines und großes Handy)
+      for (const [w, h] of [[375, 667], [390, 844]]) {
+        await p.setViewport({ width: w, height: h, deviceScaleFactor: 1 });
+        const L = await p.evaluate(async () => { useProgram('u-tp'); await startWorkout(1); while (S && S.segs[S.si].ex !== 'u-lang') { S.remain = 0; advance(true); } draw();
+          const r = (id) => document.getElementById(id).getBoundingClientRect(), c = document.querySelector('.ctl').getBoundingClientRect(), at = r('animTxt'), rw = r('rw');
+          const res = { h: innerHeight, w: innerWidth, ctlBottom: c.bottom, txtH: at.height, txtBottom: at.bottom, ringTop: rw.top, overflowX: document.documentElement.scrollWidth > innerWidth, nm: document.getElementById('nm').innerText, scroll: document.getElementById('animTxt').scrollHeight > document.getElementById('animTxt').clientHeight, topClipped: document.querySelector('#animTxt .atx').getBoundingClientRect().top < at.top - 1 };
+          S = null; clearInterval(timer); $('tr').classList.add('hide'); await kvDel('session'); return res; });
+        assert(L.ctlBottom <= L.h && L.txtH >= 80 && L.txtBottom <= L.ringTop + 1 && !L.overflowX && !L.topClipped, `Layout ${w}×${h}: ` + JSON.stringify(L));
+      }
+      // Export und Import in ein zweites Gerät
+      await p.evaluate(() => { custom.exercises = custom.exercises.filter((x) => x.id !== 'u-lang'); syncCustom(); useProgram('fit30'); });
+      const exp = await p.evaluate(() => JSON.stringify(exportData()));
+      const imp = await b.page.evaluate(async (s) => { const r = parseImport(JSON.parse(s)); if (!r.ok) return r.error; await replaceAll(r.data, null); return { n: OWN.length, name: EXI[OWN[0].id].name, ids: OWN.map((o) => o.id).join() }; }, exp);
+      assert(imp.n === 1 && imp.name === 'Stuhl-Liegestütz' && imp.ids === id, 'Import bringt eigene Übung mit: ' + JSON.stringify(imp));
+      await b.page.reload({ waitUntil: 'load' }); await waitApp(b.page);
+      assert(await b.page.evaluate((id) => !!EXI[id] && OWN.length === 1, id), 'zweites Gerät nach Neustart');
+      // Gefährliche IDs aus einer Importdatei fallen heraus (sie stünden in Inline-Handlern)
+      const evil = await b.page.evaluate(() => { const e = exportData(); e.custom.exercises.push({ id: "u-x');alert(1)//", name: 'Böse', tip: 'x'.repeat(50) }, { id: 'u-', name: 'Leer' }, { id: 'u-' + 'a'.repeat(41), name: 'Lang' }); const r = parseImport(e); return r.ok ? r.data.custom.exercises.map((x) => x.id) : r.error; });
+      assert(evil.length === 1 && evil[0] === id, 'strenge IDs: ' + JSON.stringify(evil));
+      // Löschen: archiviert, bleibt auflösbar, nicht mehr in der Liste
+      await p.reload({ waitUntil: 'load' }); await waitApp(p);
+      await p.evaluate(() => { go('set'); exList(); }); await waitSh(p, /Bearbeiten/);
+      await clickIn(p, '#sh', /Löschen/); await waitSh(p, /Noch keine eigene Übung angelegt/);
+      x = await p.evaluate((id) => ({ own: OWN.length, ex: custom.exercises.length, ar: custom.archived.map((c) => c.id).join(), res: !!EXI[id] && EXI[id].name, m: document.getElementById('m').innerText.replace(/\s+/g, ' ') }), id);
+      assert(x.own === 0 && x.ex === 0 && x.ar === id && x.res === 'Stuhl-Liegestütz' && /Eigene Übungen Noch keine/.test(x.m), 'nach dem Löschen: ' + JSON.stringify(x));
+      await p.reload({ waitUntil: 'load' }); await waitApp(p);
+      x = await p.evaluate((id) => ({ own: OWN.length, res: !!EXI[id], ex: JSON.parse(JSON.stringify(exportData().custom)).archived.length }), id);
+      assert(x.own === 0 && x.res && x.ex === 1, 'archiviert nach Neustart und im Export: ' + JSON.stringify(x));
+      assert(a.problems.length === 0 && b.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.concat(b.problems).join(' | '));
+      return 'anlegen, prüfen, bearbeiten, archivieren, Ersatzanzeige im Training und auf der Startseite, Export/Import';
+    } finally { await a.ctx.close(); await b.ctx.close(); }
+  });
+
 }
 
 if (browser) await browser.close();
