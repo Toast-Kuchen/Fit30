@@ -52,7 +52,18 @@ nav button{display:flex;flex-direction:column;align-items:center;justify-content
 #tp{font-size:14px;line-height:1.35;margin-top:6px}
 @media(max-height:720px){.ring{width:150px;height:150px}.ringw #tm{font-size:46px}#tp{font-size:13px;line-height:1.3;margin-top:4px}#nm{font-size:24px!important}#flash{min-height:30px;font-size:18px}}
 #anim{flex:1;min-height:0;max-height:none;height:auto}
-#flash{opacity:0;color:#fff;background:var(--ac);border-radius:14px;padding:4px 18px;width:max-content;margin:4px auto;font-size:20px;height:auto;min-height:34px;transition:opacity .3s}
+#stage{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+#flash{position:absolute;left:0;right:0;top:-8px;z-index:2;pointer-events:none;opacity:0;color:#fff;background:var(--ac);border-radius:14px;padding:4px 18px;width:max-content;margin:0 auto;font-size:20px;height:auto;min-height:34px;transition:opacity .3s}
+/* Uhr: bei der Arbeit groß (Sicht aus der Entfernung), in der Pause kleiner, damit die Beschreibung der nächsten Übung ganz lesbar ist */
+#tr.rest .ring{width:160px;height:160px}#tr.rest .ringw #tm{font-size:52px}
+@media(max-height:720px){#tr.rest .ring{width:120px;height:120px}#tr.rest .ringw #tm{font-size:38px}}
+/* Beschreibung: bei der Arbeit auf zwei Zeilen gekürzt und antippbar, in der Pause ganz */
+#tpw{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:2px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#tr:not(.rest) #tp:not(.open){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#tpw.more{padding:0 24px}
+#tpw.more::after{content:"";position:absolute;right:6px;top:50%;width:9px;height:9px;border:solid var(--mut);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg)}
+#tpw.more.open::after{transform:translateY(-30%) rotate(-135deg)}
+#tr.rest #tpw{pointer-events:none;min-height:0}#tr.rest #tpw::after{display:none}#tr.rest #tpw.more{padding:0}
 .nxc{background:var(--card);border-radius:16px;padding:10px 14px;text-align:center;font-weight:600}
 .ctl{grid-template-columns:2fr 1fr 1fr;margin-top:10px}.ctl button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}.ctl small{font-size:12px;font-weight:600}.ctl #bP{font-size:20px}
 .hero{display:flex;gap:18px;align-items:center}.strip{display:flex;gap:6px;padding:2px 0}
@@ -97,10 +108,10 @@ main h1{font-size:32px;margin:0 0 12px}main h2{font-size:14px;font-weight:700;co
 <div id="sheet" class="sheet hide"><div id="sh"></div></div>
 <div id="tr" class="hide">
  <div style="display:flex;justify-content:space-between;align-items:center" class="mut"><span id="pos"></span><span><span id="rnd"></span><button id="bA" class="d" style="min-height:40px;padding:0 12px;margin-left:8px">✕</button></span></div>
- <div id="flash"></div>
+ <div id="stage"><div id="flash"></div>
  <svg id="anim" viewBox="0 0 200 120" fill="none" stroke-width="6" stroke-linecap="round"><line x1="6" y1="113" x2="194" y2="113" style="stroke:var(--line)"/><g id="sk"></g></svg>
- <div id="animTxt" class="hide"></div>
- <div style="text-align:center"><div id="nm" style="font:800 28px system-ui;letter-spacing:-.02em"></div><div id="vr" class="mut"></div><div id="tp" class="mut"></div></div>
+ <div id="animTxt" class="hide"></div></div>
+ <div style="text-align:center"><div id="nm" style="font:800 28px system-ui;letter-spacing:-.02em"></div><div id="vr" class="mut"></div><div id="tpw" role="button" tabindex="0" aria-expanded="false" aria-label="Beschreibung ein- oder ausklappen" onclick="tpTog()"><div id="tp" class="mut"></div></div></div>
  <div class="ringw" id="rw"><svg viewBox="0 0 120 120" class="ring"><circle cx="60" cy="60" r="54" fill="none" stroke="var(--line)" stroke-width="7"/><circle id="rg" cx="60" cy="60" r="54" fill="none" stroke="var(--ac)" stroke-width="7" stroke-linecap="round" stroke-dasharray="339.3" transform="rotate(-90 60 60)"/></svg><div id="tm"></div></div><div id="fb" class="hide" style="margin:6px 0"></div>
  <div class="bar" style="margin:8px 0"><i id="pb" style="width:0"></i></div>
  <div class="nxc"><span id="nx"></span></div><div class="mut" style="text-align:center;font-size:14px;margin-top:6px" id="rem"></div>
@@ -592,7 +603,8 @@ let timer=0,wl=null,lastSec=-1;
 async function wake(){try{if('wakeLock'in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>wl=null}}catch(e){}}
 async function startWorkout(d){const se=sesOf(d);if(!se||!plan().ready)return;if(S&&!confirm('Es gibt ein unterbrochenes Training. Neu beginnen und das alte verwerfen?'))return;await Promise.race([unlock(),new Promise(r=>setTimeout(r,500))]);S={v:4,pid:PR.id,sid:se.id,day:d,lv:st.level,segs:buildSegs(se),si:0,remain:0,endAt:0,run:true,log:[],t0:Date.now(),act:0};beginSeg();openTr()}
 function openTr(){$('tr').classList.remove('hide');wake();cancelAnimationFrame(aniRAF);aniRAF=requestAnimationFrame(aniLoop);clearInterval(timer);timer=setInterval(tick,200);draw()}
-function beginSeg(){const g=S.segs[S.si];S.remain=g.d*1000;S.endAt=Date.now()+S.remain;S.run=true;lastSec=-1;
+let tpOpen=false;   // Beschreibung bei der Arbeit aufgeklappt (gilt nur für den laufenden Abschnitt)
+function beginSeg(){tpOpen=false;const g=S.segs[S.si];S.remain=g.d*1000;S.endAt=Date.now()+S.remain;S.run=true;lastSec=-1;
  cue(g.t==='w'?'ws':'we');persist();draw()}
 function tick(){if(!S)return;if(S.run){S.remain=S.endAt-Date.now();const s=Math.ceil(S.remain/1000);if(s<=3&&s>0&&s!==lastSec){lastSec=s;cue('tick')}if(S.remain<=0)advance(true)}draw()}
 function addAct(){const g=S.segs[S.si];if(g)S.act=(S.act||0)+Math.max(0,Math.min(g.d,g.d-S.remain/1000))}
@@ -603,7 +615,11 @@ function draw(){if(!S)return;const g=S.segs[S.si],isW=g.t==='w',r=Math.max(0,S.r
  $('anim').classList.toggle('hide',np);$('animTxt').classList.toggle('hide',!np);if(np&&$('animTxt').dataset.k!==ox.id){$('animTxt').dataset.k=ox.id;$('animTxt').innerHTML='<div class="atx'+(ox.tip.length>150?' lg':'')+'">'+DUMB+'<span>'+esc(ox.tip)+'</span></div>'}
  const rd=rdOf(g),R=nRounds(S.segs),wi=S.segs.slice(0,S.si+1).filter(x=>x.t==='w'&&rdOf(x)===rd).length;
  $('pos').textContent=isW?'Abschnitt '+wi+' von '+nWork(S.segs)/R:g.br?'Pause nach Runde '+rd:'Pause nach Abschnitt '+wi;$('rnd').textContent='Runde '+rd+' von '+R;
- $('nm').textContent=isW?g.n:'Pause';$('vr').textContent=isW?varOf(g.ex):'Gleich: '+nx.n;$('tp').textContent=np?'':ox.tip||'';
+ const vt=isW?varOf(g.ex):'Gleich: '+nx.n;$('nm').textContent=isW?g.n:'Pause';$('vr').textContent=vt;
+ $('vr').classList.toggle('hide',isW&&(vt===g.n||(g.sd>=0&&vt===EXI[g.ex].name)));   // Variante nur zeigen, wenn sie sich vom Namen unterscheidet
+ {const tx=np?'':ox.tip||'',tp=$('tp'),tw=$('tpw');tp.textContent=tx;tw.classList.toggle('hide',!tx);tp.classList.toggle('open',tpOpen);tw.classList.toggle('open',isW&&tpOpen);tw.setAttribute('aria-expanded',isW&&tpOpen?'true':'false');
+  const kk=(isW?'w':'r')+(isW?g:nx).ex+'|'+tx.length+'|'+innerWidth;   // Pfeil nur, wenn der Text länger als zwei Zeilen ist (gemessen ohne Pfeil-Abstand, nur bei Änderung)
+  if(tw.dataset.k!==kk){tw.dataset.k=kk;tw.classList.remove('more');const lh=parseFloat(getComputedStyle(tp).lineHeight)||19;if(isW&&tx&&tp.scrollHeight>2*lh+1)tw.classList.add('more')}}
  $('tm').textContent=fmt(r);$('rg').style.strokeDashoffset=339.3*(1-r/g.d);$('rw').classList.toggle('pulse',S.run&&r<=3&&r>0);
  $('nx').textContent=nx?'Nächste: '+nx.n+' · '+nx.d+' s':'Letzte Übung';
  const tot=segsDur(S.segs);let left=r;for(let i=S.si+1;i<S.segs.length;i++)left+=S.segs[i].d;
@@ -631,6 +647,8 @@ async function fbDone(){const a=FBS.a,pe=FBS.pe==null?null:FBS.pe,ch=applyProg({
  $('sh').innerHTML='<h1 style="font-size:26px">Gespeichert</h1><h2>Nächste Einheit: Stufe '+st.stage+'</h2>'+(ch.length?ch.map(c=>`<div class="row">${c}</div>`).join(''):'<p class="mut">Keine Änderung: Belastung bleibt stabil.</p>')+'<br><button onclick="closeSh();render()">Schließen</button>'}
 window.stg=async d=>{applyProg({r:d>0?0:2,t:d>0?0:2,p:0});await saveProg();render()};
 $('bP').onclick=()=>{S.run?pauseW():resumeW()};
+window.tpTog=()=>{if(!S||S.segs[S.si].t!=='w')return;tpOpen=!tpOpen;draw()};
+$('tpw').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tpTog()}};
 $('bR').onclick=()=>{if(S){const g=S.segs[S.si];S.remain=g.d*1000;S.endAt=Date.now()+S.remain;lastSec=-1;persist();draw()}};
 $('bS').onclick=()=>{if(S){const g=S.segs[S.si];addAct();if(g.t==='w'){S.log.push({ex:g.n,exerciseId:g.ex,variant:varOf(g.ex),work:0,rest:0,done:false});}S.si++;if(S.si>=S.segs.length)finish('end');else beginSeg()}};
 $('bA').onclick=()=>{if(!S)return;const n=S.log.filter(x=>x.done).length,t=nWork(S.segs);

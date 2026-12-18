@@ -2062,6 +2062,90 @@ if (browser) {
     } finally { await a.ctx.close(); await b.ctx.close(); }
   });
 
+
+  await test('B46', 'Trainingsbild (1.14.1): Uhr bei der Arbeit groß, in der Pause kleiner; Beschreibung bei der Arbeit auf zwei Zeilen gekürzt und klappbar, in der Pause ganz; Hinweis überlagert die Karte; doppelte Variantenzeile entfällt; Figur deutlich größer, auch auf 375 × 667', async () => {
+    const a = await freshApp();
+    try {
+      const p = a.page;
+      await p.evaluate(() => startProg('hit-ganzkoerper', 'A')); await sleep(300);
+      await p.evaluate(async () => { await startWorkout(1); const w = S.segs.filter((g) => g.t === 'w'); while (S.si < S.segs.indexOf(w[1])) { S.remain = 0; advance(true); } });   // Abschnitt 2: Schnelle Kniebeuge
+      // Bildschirm mit Sicherheitsabständen wie auf dem iPhone (env() gibt es im Test nicht): Dynamic Island 59 + 10, Home-Balken 34 + 14. Uhr anhalten, damit die Maße ruhig bleiben.
+      const screen = async (w, h, top, bottom) => {
+        await p.setViewport({ width: w, height: h });
+        await p.evaluate(({ top, bottom }) => { let s = document.getElementById('t46'); if (!s) { s = document.createElement('style'); s.id = 't46'; document.head.appendChild(s); } s.textContent = '#tr{padding-top:' + top + 'px!important;padding-bottom:' + bottom + 'px!important}'; S.run = false; draw(); }, { top, bottom });
+        await sleep(100);
+      };
+      const M = () => p.evaluate(() => {
+        const $ = (i) => document.getElementById(i), R = (i) => $(i).getBoundingClientRect(), cs = (i) => getComputedStyle($(i)), tp = $('tp');
+        return { rest: $('tr').classList.contains('rest'), card: Math.round(R('anim').height), ring: Math.round(R('rw').height), tm: cs('tm').fontSize, tpw: Math.round(R('tpw').height), tpH: Math.round(R('tp').height), clamp: cs('tp').webkitLineClamp, full: tp.scrollHeight <= tp.clientHeight + 1,
+          more: $('tpw').classList.contains('more'), open: tp.classList.contains('open'), aria: $('tpw').getAttribute('aria-expanded'), vrHidden: $('vr').classList.contains('hide'), vr: $('vr').textContent, txt: tp.textContent,
+          ctlBottom: Math.round(document.querySelector('#tr .ctl').getBoundingClientRect().bottom), vh: innerHeight, pe: cs('tpw').pointerEvents };
+      });
+      const J = JSON.stringify;
+
+      // --- iPhone 393 × 800: Arbeit ---
+      await screen(393, 800, 69, 48);
+      const w1 = await M();
+      assert(!w1.rest && Math.abs(w1.ring - 210) <= 2 && w1.tm === '62px', 'Uhr bei der Arbeit unverändert groß (210 px, 62 px): ' + J(w1));
+      assert(w1.clamp === '2' && w1.more && w1.tpw >= 44 && w1.tpw <= 48 && w1.aria === 'false' && !w1.open, 'Beschreibung auf zwei Zeilen gekürzt, Fläche mindestens 44 px, Pfeil da: ' + J(w1));
+      assert(w1.card >= 170, 'Figurenkarte bei der Arbeit mindestens doppelt so hoch wie vorher (86 px): ' + w1.card);
+      assert(w1.vrHidden, 'Variantenzeile entfällt, wenn sie dem Namen gleicht: ' + J(w1));
+      assert(Math.abs(w1.ctlBottom - (w1.vh - 48)) <= 1, 'Knöpfe sitzen unten: ' + J(w1));
+      assert(await p.evaluate(() => { const t = document.getElementById('tpw'); return t.getAttribute('role') === 'button' && t.tabIndex === 0; }), 'Beschreibung ist als Knopf ausgezeichnet');
+      // Aufklappen per Antippen, Zuklappen per Tastatur
+      await p.click('#tpw'); await sleep(50);
+      const w2 = await M();
+      assert(w2.open && w2.aria === 'true' && w2.clamp === 'none' && w2.full && w2.tpH > w1.tpH + 20 && w2.card < w1.card && w2.card >= 110 && w2.ctlBottom === w1.ctlBottom && w2.ring === w1.ring, 'aufgeklappt: ganzer Text, Karte kleiner, Uhr und Knöpfe gleich: ' + J(w2));
+      await p.focus('#tpw'); await p.keyboard.press('Enter'); await sleep(50);
+      const w3 = await M();
+      assert(!w3.open && w3.card === w1.card && w3.clamp === '2', 'Enter klappt wieder zu: ' + J(w3));
+      // Hinweis („Los!“) überlagert die Karte und braucht keinen Platz
+      await p.evaluate(() => cue('ws')); await sleep(400);
+      const f = await p.evaluate(() => { const fl = document.getElementById('flash'), a = document.getElementById('anim').getBoundingClientRect(), r = fl.getBoundingClientRect(); return { pos: getComputedStyle(fl).position, par: fl.parentElement.id, txt: fl.textContent, op: getComputedStyle(fl).opacity, top: Math.round(r.top - a.top), bottom: Math.round(r.bottom - a.top), card: Math.round(a.height) }; });
+      assert(f.pos === 'absolute' && f.par === 'stage' && f.txt.length > 0 && +f.op > 0.5 && f.top < 0 && f.bottom > 10 && f.card === w1.card, 'Hinweis liegt über dem oberen Kartenrand, Karte bleibt gleich hoch: ' + J(f));
+      // Variante: Zeile erscheint nur, wenn sie sich unterscheidet; bei Übungen mit Seiten zählt der Grundname
+      const wv = await p.evaluate(() => { const g = S.segs[S.si]; st.ex[g.ex].s = 1; draw(); const v1 = { h: document.getElementById('vr').classList.contains('hide'), t: document.getElementById('vr').textContent, want: EXI[g.ex].variants[1] }; st.ex[g.ex].s = 0; draw(); return v1; });
+      assert(!wv.h && wv.t === wv.want, 'schwerere Variante wird gezeigt: ' + J(wv));
+      const sd = await p.evaluate(() => {
+        const keep = S.segs[S.si], r = [];
+        S.segs[S.si] = { ...keep, ex: 'side-plank', sd: 0, n: 'Seitstütz links' }; st.ex['side-plank'] = { s: 0, w: 30 };
+        draw(); r.push(document.getElementById('vr').classList.contains('hide'));
+        st.ex['side-plank'].s = 1; draw(); r.push(document.getElementById('vr').classList.contains('hide'), document.getElementById('vr').textContent);
+        S.segs[S.si] = keep; delete st.ex['side-plank']; draw(); return r;
+      });
+      assert(sd[0] === true && sd[1] === false && sd[2] === 'Seitstütz, oberes Bein angehoben', 'Übung mit Seiten: Grundvariante ohne Zeile, schwerere mit Zeile: ' + J(sd));
+      // kurzer Text: kein Pfeil; Übung ohne Animation: Beschreibung steht in der Textfläche, nicht darunter
+      const sh = await p.evaluate(() => { const g = S.segs[S.si], x = EXI[g.ex], keep = x.tip; x.tip = 'Kurz und klar erklärt.'; draw(); const r = { more: document.getElementById('tpw').classList.contains('more') }; x.tip = keep; draw(); return r; });
+      assert(sh.more === false, 'kurzer Text ohne Pfeil: ' + J(sh));
+      const np = await p.evaluate(() => { const g = S.segs[S.si], x = EXI[g.ex], keep = x.pose; x.pose = null; draw(); const r = { hidden: document.getElementById('tpw').classList.contains('hide'), txtVisible: !document.getElementById('animTxt').classList.contains('hide'), txt: document.getElementById('animTxt').textContent.includes(x.tip), h: Math.round(document.getElementById('animTxt').getBoundingClientRect().height) }; x.pose = keep; draw(); return r; });
+      assert(np.hidden && np.txtVisible && np.txt && np.h >= 170, 'ohne Animation: Beschreibung in der Textfläche, keine zweite Zeile darunter: ' + J(np));
+
+      // --- Pause: Uhr kleiner, Beschreibung der nächsten Übung ganz ---
+      await p.evaluate(() => { S.remain = 0; advance(true); S.run = false; draw(); }); await sleep(100);
+      const r1 = await M();
+      const nextTip = await p.evaluate(() => EXI[S.segs[S.si + 1].ex].tip);
+      assert(r1.rest && Math.abs(r1.ring - 160) <= 2 && r1.tm === '52px', 'Uhr in der Pause kleiner (160 px, 52 px): ' + J(r1));
+      assert(r1.clamp === 'none' && r1.full && !r1.more && r1.txt === nextTip && r1.pe === 'none', 'Beschreibung der nächsten Übung ganz, nicht klappbar: ' + J(r1));
+      assert(/^Gleich: /.test(r1.vr) && !r1.vrHidden && r1.card >= 150 && Math.abs(r1.ctlBottom - (r1.vh - 48)) <= 1, 'Pause: Zeile „Gleich: …“, Karte groß genug, Knöpfe unten: ' + J(r1));
+      await p.evaluate(() => tpTog()); assert(!(await M()).open, 'in der Pause lässt sich nichts aufklappen');
+      // Aufgeklappt gilt nur für den Abschnitt: nach Pause und nächster Arbeit wieder zu
+      await p.evaluate(() => { S.remain = 0; advance(true); S.run = false; draw(); tpTog(); });
+      assert((await M()).open, 'bei der nächsten Arbeit lässt sich wieder aufklappen');
+      await p.evaluate(() => { S.remain = 0; advance(true); S.remain = 0; advance(true); S.run = false; draw(); });
+      assert(!(await M()).open, 'neuer Abschnitt: wieder zugeklappt');
+
+      // --- kleinster gängiger Bildschirm 375 × 667 (ohne Notch: 20 + 10 oben, 14 unten) ---
+      await screen(375, 667, 30, 14);
+      const s1 = await M();
+      assert(Math.abs(s1.ring - 150) <= 2 && s1.tm === '46px' && s1.card >= 150 && s1.tpw >= 44 && s1.ctlBottom <= s1.vh - 14 + 1, 'klein, Arbeit: Uhr wie bisher (150 px), Karte groß, Fläche ≥ 44 px, Knöpfe sichtbar: ' + J(s1));
+      await p.evaluate(() => { S.remain = 0; advance(true); S.run = false; draw(); }); await sleep(100);
+      const s2 = await M();
+      assert(s2.rest && Math.abs(s2.ring - 120) <= 2 && s2.tm === '38px' && s2.full && s2.card >= 110 && s2.ctlBottom <= s2.vh - 14 + 1, 'klein, Pause: Uhr 120 px, ganzer Text, Karte noch brauchbar: ' + J(s2));
+      assert(a.problems.length === 0, 'Fehler im Ablauf: ' + a.problems.join(' | '));
+      return 'iPhone: Karte ' + w1.card + ' px (vorher 86), Ring ' + w1.ring + ' → ' + r1.ring + ' in der Pause, Beschreibung klappbar (' + w1.tpH + ' → ' + w2.tpH + ' px), Hinweis überlagert; 375 × 667: Karte ' + s1.card + ' / ' + s2.card + ' px';
+    } finally { await a.ctx.close(); }
+  });
+
 }
 
 if (browser) await browser.close();
